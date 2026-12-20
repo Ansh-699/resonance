@@ -1,140 +1,158 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Download, Mic, Pause, Play, Scissors, Square, Trash2 } from "lucide-react";
+import { Mic, Square } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { useAudioRecorder } from "@/features/voices/hooks/use-audio-recorder";
+import { formatFileSize } from "@/lib/utils";
 import { readRecording } from "./recording-wav";
-import { clock } from "./script";
+import { estimate } from "./script";
+import { TakeRow, time } from "./take-row";
+import { changeTakes, loadTakes, type Take } from "./take-store";
 
-type Take = Awaited<ReturnType<typeof readRecording>> & { id: number };
+type Props = {
+  scope: string;
+  script: { id: string; title: string; text: string };
+  target: number;
+  onPace: (wpm: number) => void;
+  prompter: boolean;
+  onScroll: (running: boolean) => void;
+};
 
-function time(seconds: number) {
-  const tenths = Math.round(seconds * 10);
-  return `${clock(Math.floor(tenths / 10))}.${tenths % 10}`;
-}
-
-function TakeRow({ take, busy, remove }: { take: Take; busy: boolean; remove: () => void }) {
-  const player = useRef<HTMLAudioElement>(null);
-  const download = useRef<HTMLAnchorElement>(null);
-  const [playing, setPlaying] = useState(false);
-  const [position, setPosition] = useState(0);
-  const [editing, setEditing] = useState(false);
-  const [invalid, setInvalid] = useState(false);
-  const fullEnd = Math.ceil(take.duration * 1000) / 1000;
-  const original = { blob: take.blob, start: 0, end: fullEnd };
-  const [clip, setClip] = useState(original);
-  const duration = clip.end - clip.start;
-  const name = `Take ${take.id}`;
-
-  useEffect(() => {
-    const audio = player.current!;
-    const url = URL.createObjectURL(clip.blob);
-    audio.src = url;
-    download.current!.href = url;
-    return () => {
-      audio.pause();
-      audio.removeAttribute("src");
-      URL.revokeObjectURL(url);
-    };
-  }, [clip.blob]);
-
-  function update(next: typeof clip) {
-    const audio = player.current!;
-    audio.pause();
-    audio.currentTime = 0;
-    setPlaying(false);
-    setPosition(0);
-    setClip(next);
-    setEditing(false);
-    setInvalid(false);
-  }
-
-  return (
-    <li className="space-y-3 py-3" aria-label={name}>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <audio ref={player} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)}
-          onTimeUpdate={(event) => setPosition(event.currentTarget.currentTime)} />
-        <Button variant="ghost" size="icon" className="rounded-full bg-[#def1ec] text-[#006e66]"
-          disabled={busy} aria-label={`${playing ? "Pause" : "Play"} ${name}`} onClick={() => {
-            const audio = player.current!;
-            if (!audio.paused) return audio.pause();
-            window.dispatchEvent(new CustomEvent("resonance:audio", { detail: "take" }));
-            audio.play().catch((error) => {
-              if (error.name !== "AbortError") toast.error("Couldn’t play this take. Download the WAV to listen.");
-            });
-          }}>
-          {playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
-        </Button>
-        <span className="font-medium">{name}</span>
-        <input type="range" min={0} max={duration} step="any" value={position}
-          aria-label={`Seek ${name}`} className="h-9 min-w-8 flex-1"
-          onChange={(event) => { player.current!.currentTime = event.target.valueAsNumber; }} />
-        <span className="text-xs text-[#49636a] tabular-nums">
-          {time(position)} / {time(duration)}
-        </span>
-        <div className="ml-auto flex flex-wrap items-center gap-1">
-          <Button variant="ghost" size="sm" aria-expanded={editing} className="aria-expanded:bg-[#def1ec]"
-            onClick={() => { setInvalid(false); setEditing(!editing); }}>
-            <Scissors className="hidden @xs:block" />Trim
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <a ref={download} data-feature="download" download={`take-${take.id}.wav`}><Download className="hidden @xs:block" />Download WAV</a>
-          </Button>
-          <Button variant="ghost" size="icon" aria-label={`Delete ${name}`} onClick={remove}>
-            <Trash2 />
-          </Button>
-        </div>
-      </div>
-      {editing && (
-        <form className="flex flex-wrap items-end gap-2 rounded-lg bg-[#f4f9f7] p-3" onSubmit={(event) => {
-          event.preventDefault();
-          const data = new FormData(event.currentTarget);
-          const start = Number(data.get("start"));
-          const end = Number(data.get("end"));
-          try {
-            const blob = take.trim(start, Math.min(take.duration, end));
-            update({ start, end, blob });
-          } catch {
-            setInvalid(true);
-          }
-        }}>
-          <label className="min-w-20 flex-1">Start (s)
-            <Input type="number" min={0} max={fullEnd} step="any" name="start" required
-              defaultValue={clip.start} className="mt-1 bg-white" />
-          </label>
-          <label className="min-w-20 flex-1">End (s)
-            <Input type="number" min={0} max={fullEnd} step="any" name="end" required
-              defaultValue={clip.end} className="mt-1 bg-white" />
-          </label>
-          <Button className="bg-[#006e66] text-white hover:bg-[#00534d]">Apply trim</Button>
-          {clip.blob !== take.blob && (
-            <Button type="button" variant="outline" onClick={() => update(original)}>Restore original</Button>
-          )}
-          {invalid && <p role="alert" className="w-full text-destructive">Choose an end time after the start.</p>}
-        </form>
-      )}
-    </li>
-  );
-}
-
-export function RecordingDesk() {
-  const [takes, setTakes] = useState<Take[]>([]);
-  const nextId = useRef(1);
-  const desk = useRef<HTMLElement>(null);
-  const { status, isRecording, elapsedTime, containerRef, startRecording, stopRecording, resetRecording, error }
+function Microphone({ script, target, onScroll, prompter, onBusy, onTake, disabled, hasTakes }: Pick<Props, "script" | "target" | "onScroll" | "prompter"> & {
+  onBusy: (busy: boolean) => void;
+  onTake: (take: Omit<Take, "number">) => void;
+  disabled: boolean;
+  hasTakes: boolean;
+}) {
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const [deviceId, setDeviceId] = useState("");
+  const [delay, setDelay] = useState(false);
+  const source = useRef({ script, target });
+  const { status, isRecording, elapsedTime, containerRef, startCapture, stopRecording, resetRecording, error, countdown, level }
     = useAudioRecorder(async (blob) => {
-      const id = nextId.current++;
+      const captured = source.current;
       try {
-        const take = await readRecording(blob);
-        setTakes((previous) => [{ id, ...take }, ...previous]);
+        const recording = await readRecording(blob);
+        const { id, title, text } = captured.script;
+        onTake({
+          id: crypto.randomUUID(), created: Date.now(), recording, revision: 0, favorite: false,
+          project: id, title: title.trim() || "Untitled script",
+          words: estimate(text, "", 1, captured.target).words, target: captured.target,
+          clip: { blob, start: 0, end: recording.duration },
+        });
       } catch {
         toast.error("Couldn’t read the recorded audio. Try another take.");
       }
     });
   const busy = status !== "idle";
+  const checking = status === "checking";
+  const monitoring = checking || isRecording;
+  useEffect(() => { onBusy(busy); }, [busy, onBusy]);
+
+  useEffect(() => {
+    const media = navigator.mediaDevices;
+    if (!media?.enumerateDevices) return;
+    let active = true;
+    async function list() {
+      try {
+        const inputs = (await media.enumerateDevices())
+          .filter(d => d.kind === "audioinput" && d.deviceId && d.deviceId !== "default");
+        if (!active) return;
+        setDevices(inputs);
+        setDeviceId(previous => inputs.some(d => d.deviceId === previous) ? previous : "");
+      } catch { /* Browsers may only allow the system default. */ }
+    }
+    void list();
+    media.addEventListener?.("devicechange", list);
+    return () => { active = false; media.removeEventListener?.("devicechange", list); };
+  }, [monitoring]);
+
+  function start(check: boolean) {
+    window.dispatchEvent(new CustomEvent("resonance:audio", { detail: "mic" }));
+    source.current = { script, target };
+    if (prompter) onScroll(false);
+    void startCapture({ deviceId, check, countdown: prompter || delay, onRecording: prompter ? onScroll : undefined });
+  }
+
+  return (
+    <div className="sticky top-0 z-10 -mx-1 rounded-lg bg-white px-1 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-base font-semibold"><Mic className="size-4" />Voice takes</h2>
+        {isRecording ? (
+          <div className="flex items-center gap-3">
+            <span className="font-medium text-[#a22536] tabular-nums">Recording {time(elapsedTime)}</span>
+            <Button className="h-10 bg-[#a22536] text-white hover:bg-[#831d2b]" onClick={() => stopRecording()}>
+              <Square fill="currentColor" />Stop recording
+            </Button>
+          </div>
+        ) : status === "finishing" ? <p role="status">Finishing…</p> : busy ? (
+          <div className="flex items-center gap-2">
+            <span role="status">{checking ? "Speak to check levels" : status === "countdown" ? `Recording in ${countdown}…` : "Waiting for microphone…"}</span>
+            <Button variant="outline" onClick={resetRecording}>{checking ? "End check" : "Cancel"}</Button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            {!prompter && <Button variant="ghost" className="text-[#006e66]" onClick={() => start(true)}>Check mic</Button>}
+            <Button variant="outline" className="h-10 border-[#cadad5]" data-feature="record" disabled={disabled} onClick={() => start(false)}>
+              <span className="size-2.5 rounded-full bg-[#b3273b]" />
+              {hasTakes ? "Record another take" : "Record a take"}
+            </Button>
+          </div>
+        )}
+      </div>
+      {!busy && (prompter ?
+        <p className="mt-1 text-xs text-[#49636a]">Recording and scrolling start together after 3 seconds.</p> :
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#49636a] [&>div]:max-w-full">
+          <NativeSelect aria-label="Microphone input" size="sm" className="max-w-full truncate" value={deviceId}
+            onChange={event => setDeviceId(event.target.value)}>
+            <option value="">Default microphone</option>
+            {devices.map((input, i) => <option key={input.deviceId} value={input.deviceId}>{input.label || `Input ${i + 1}`}</option>)}
+          </NativeSelect>
+          <label className="flex min-h-9 items-center gap-2"><input type="checkbox" checked={delay}
+            onChange={event => setDelay(event.target.checked)} />3 second countdown</label>
+        </div>
+      )}
+      {monitoring && <>
+        <div ref={containerRef} className={prompter ? "hidden" : "mt-2 w-full"} aria-hidden />
+        {level && <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+          <meter aria-label="Input level in decibels" min={-60} max={0} low={-50} high={-3} optimum={-12}
+            value={level.db} className="h-4 min-w-12 flex-1" />
+          <span>{level.db} dB</span>
+          <span role="status" className="text-[#a22536]">{level.warning}</span>
+        </div>}
+      </>}
+      {error && <p role="alert" className="mt-2 text-destructive">{error}</p>}
+    </div>
+  );
+}
+
+export function RecordingDesk({ scope, script, target, onPace, prompter, onScroll }: Props) {
+  const [takes, setTakes] = useState<Take[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [filter, setFilter] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [storageError, setStorageError] = useState("");
+  const [unreadable, setUnreadable] = useState(0);
+  const nextNumber = useRef(1);
+  const desk = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    loadTakes(scope).then(({ takes, unreadable }) => {
+      if (!active) return;
+      setTakes(takes);
+      setUnreadable(unreadable);
+      nextNumber.current = takes.reduce((n, take) => Math.max(n, take.number + 1), 1);
+    }).catch(() => {
+      if (active) setStorageError("Device storage unavailable. Download takes before leaving.");
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [scope]);
 
   useEffect(() => {
     function pause(event: Event) {
@@ -145,7 +163,7 @@ export function RecordingDesk() {
     return () => window.removeEventListener("resonance:audio", pause);
   }, [busy]);
 
-  const unsaved = takes.length > 0 || isRecording || status === "finishing";
+  const unsaved = takes.some(take => !take.revision || take.dirty) || busy || saving;
   useEffect(() => {
     if (!unsaved) return;
     function warn(event: BeforeUnloadEvent) {
@@ -157,7 +175,7 @@ export function RecordingDesk() {
       if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey ||
         event.altKey || link.hasAttribute("download") || link.hasAttribute("target") ||
         link.getAttribute("href")?.startsWith("#")) return;
-      if (!window.confirm("Leave the studio? Takes on this page will be lost.")) event.preventDefault();
+      if (!window.confirm("Leave the studio? Unsaved recordings and edits will be lost.")) event.preventDefault();
     }
     window.addEventListener("beforeunload", warn);
     document.addEventListener("click", leave, true);
@@ -167,51 +185,97 @@ export function RecordingDesk() {
     };
   }, [unsaved]);
 
+  function update(take: Take) {
+    setTakes(items => items.map(item => item.id === take.id ? take : item));
+  }
+
+  async function save(take: Take, keep = false) {
+    if (!keep && !take.revision) return update(take);
+    setSaving(true);
+    try {
+      await changeTakes(scope, "save", take);
+      update({ ...take, revision: take.revision + 1, dirty: false });
+      setStorageError("");
+    } catch (reason) {
+      update({ ...take, dirty: true });
+      setStorageError(reason instanceof Error && !(reason instanceof DOMException) ? reason.message :
+        "Couldn’t keep this take. Check storage space or download the WAV before leaving.");
+    } finally { setSaving(false); }
+  }
+
+  async function remove(take?: Take) {
+    const prompt = take ? `Delete Take ${take.number} and its original recording?` :
+      "Delete all kept recordings for this workspace from this browser? Download any you need first.";
+    if (!window.confirm(prompt)) return;
+    setSaving(true);
+    try {
+      if (!take) {
+        await changeTakes(scope, "clear");
+        setTakes(items => items.filter(item => !item.revision));
+        setUnreadable(0);
+      } else {
+        if (take.revision) await changeTakes(scope, "delete", take);
+        setTakes(items => items.filter(item => item.id !== take.id));
+      }
+      setSelected([]);
+      setFilter("");
+      setStorageError("");
+    } catch {
+      setStorageError("Couldn’t delete the recording. Download unsaved takes, reload and try again.");
+    } finally { setSaving(false); }
+  }
+
+  const projects = new Map(takes.map(take => [take.project, take.title]));
+  if (projects.has(script.id)) projects.set(script.id, script.title || "Current script");
+  const filtered = filter === "favorites" ? takes.filter(take => take.favorite) :
+    filter ? takes.filter(take => take.project === filter) : takes;
+  const visible = filtered.filter(take => selected.includes(take.id))
+    .concat(filtered.filter(take => !selected.includes(take.id)));
+  const bytes = takes.reduce((total, take) => total + (take.revision ?
+    take.recording.blob.size + (take.clip.blob === take.recording.blob ? 0 : take.clip.blob.size) : 0), 0);
+
   return (
     <section aria-label="Voice takes" ref={desk}
-      className="rounded-2xl border border-[#cadad5] bg-white px-4 py-4 text-sm @md:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-40 flex-1">
-          <h2 className="flex items-center gap-2 text-base font-semibold"><Mic className="size-4" />Voice takes</h2>
-          <p className="mt-1 text-xs leading-relaxed text-[#49636a]">
-            Record your voice on this device. Download takes before leaving.
-          </p>
-        </div>
-        {isRecording ? (
-          <div className="flex items-center gap-3">
-            <span className="font-medium text-[#a22536] tabular-nums">Recording {time(elapsedTime)}</span>
-            <Button className="h-10 bg-[#a22536] text-white hover:bg-[#831d2b]" onClick={() => stopRecording()}>
-              <Square fill="currentColor" />Stop recording
-            </Button>
+      className="rounded-2xl border border-[#cadad5] bg-white px-4 py-2 text-sm @md:px-6">
+      <Microphone script={script} target={target} prompter={prompter} onScroll={onScroll}
+        onBusy={setBusy} disabled={loading || saving} hasTakes={!!takes.length}
+        onTake={data => {
+          const take = { ...data, number: nextNumber.current++ };
+          setTakes(items => [take, ...items]);
+          setSelected([]);
+          setFilter("");
+        }} />
+      {!!storageError && <p role="alert" className="py-2 text-destructive">{storageError}</p>}
+      {!prompter && <>
+        <p className="pb-2 text-xs leading-relaxed text-[#49636a]">
+          Download or keep takes before leaving. Kept takes and future edits stay in this browser.
+          {scope === "guest" && " Anyone using this browser profile can access guest recordings."}
+        </p>
+        {unreadable > 0 && <p role="alert">{unreadable} recordings couldn’t be opened.</p>}
+        {(takes.length > 0 || unreadable > 0) && (
+          <div className="flex flex-wrap items-center gap-2 py-2 text-xs text-[#49636a] [&>div]:max-w-full">
+            <NativeSelect aria-label="Filter takes" size="sm" className="max-w-full truncate" value={filter}
+              onChange={event => { setFilter(event.target.value); setSelected([]); }}>
+              <option value="">All scripts ({takes.length})</option>
+              <option value="favorites">Favorites</option>
+              {Array.from(projects, ([id, title]) => <option key={id} value={id}>{title}</option>)}
+            </NativeSelect>
+            <span className="ml-auto">{formatFileSize(bytes)} kept</span>
+            {(bytes > 0 || unreadable > 0) && <Button variant="ghost" size="sm" disabled={busy || saving}
+              onClick={() => void remove()}>Clear kept takes</Button>}
           </div>
-        ) : status === "requesting" ? (
-          <div className="flex items-center gap-2">
-            <span role="status">Waiting for microphone…</span>
-            <Button variant="outline" onClick={resetRecording}>Cancel</Button>
-          </div>
-        ) : (
-          <Button variant="outline" className="h-10 border-[#cadad5]" data-feature="record" disabled={busy} onClick={() => {
-            window.dispatchEvent(new CustomEvent("resonance:audio", { detail: "mic" }));
-            void startRecording();
-          }}>
-            <span className="size-2.5 rounded-full bg-[#b3273b]" />
-            {busy ? "Finishing…" : takes.length ? "Record another take" : "Record a take"}
-          </Button>
         )}
-      </div>
-      {isRecording && <div ref={containerRef} className="mt-2 w-full" aria-hidden />}
-      {error && <p role="alert" className="mt-2 text-destructive">{error}</p>}
-      {takes.length > 0 && (
-        <ul className="mt-3 divide-y divide-[#d9e6e2] border-t border-[#d9e6e2]">
-          {takes.map((take) => (
-            <TakeRow key={take.id} take={take} busy={busy} remove={() => {
-              if (window.confirm(`Delete Take ${take.id} and its original recording?`)) {
-                setTakes((previous) => previous.filter((item) => item.id !== take.id));
-              }
-            }} />
-          ))}
+        {selected.length > 0 && <p className="pb-2 text-xs text-[#49636a]">
+          {selected.length === 1 ? "Choose a second take to compare." : "Play each take in turn. Unselect one to compare another."}
+        </p>}
+        {filter && !visible.length && <p className="pb-2">No takes match this filter.</p>}
+        <ul className="grid grid-cols-1 gap-x-3 @2xl:grid-cols-2">
+          {visible.map(take => <TakeRow key={take.id} take={take} busy={busy || saving} onPace={onPace}
+            selected={selected.includes(take.id)} full={selected.length === 2} save={save}
+            compare={() => setSelected(ids => ids.includes(take.id) ? ids.filter(id => id !== take.id) : [...ids, take.id])}
+            remove={() => void remove(take)} />)}
         </ul>
-      )}
+      </>}
     </section>
   );
 }
