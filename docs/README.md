@@ -4,15 +4,23 @@
 
 ## Rehearse and keep a take
 
-Open the [guest studio](https://resonance.ansht.in/demo). Use **Save** to keep the script in this browser. For each microphone take you want to keep, choose **Download WAV** before leaving the page.
+Open the [guest studio](https://resonance.ansht.in/demo). **Studio tour** walks you through the controls. For a dim room, switch on **Dark studio**.
 
-1. **Listen to one line.** Select “Can you hear the town waking up?” and choose **Play selection**. Clear the selection to hear the whole script. Under **Voice**, try a different language, voice, speed or pitch.
-2. **Adjust pronunciation.** Add “We use SQL.” to the script. In **Voice → Pronunciation dictionary**, enter `SQL` under **Written as** and `sequel` under **Read as**. Choose **Add pronunciation** and replay the sentence. Matches ignore case and apply to whole words and phrases. The written text stays intact.
-3. **Set a target.** In **Timing**, enter 30 seconds. At 1×, the estimate assumes 150 words per minute, so you have room for about 75 words. Adjust speed or shorten the script. The teleprompter scrolls for the estimated reading time. Your actual pauses will affect the take.
-4. **Read aloud.** Open **Teleprompter**, choose **Record a take** under **Voice takes** and allow microphone access. Wait for the timer, then choose **Start scroll**. Touch the script or use the mouse wheel to pause scrolling. Choose **Stop recording** when you finish.
-5. **Compare and trim.** Record another take and play each in turn. Choose **Trim**, enter start and end times in seconds measured from the original recording, then **Apply trim**. To undo the edit, reopen **Trim** and select **Restore original**. Download the version you want before reloading or leaving.
+1. **Choose a script.** Try the sample, paste your own text or open **Library → Start from a template** for a podcast, YouTube video, presentation or interview. The editor recovers your latest draft on this device. **Save** adds it to the library.
+2. **Listen to one line.** Select a sentence and choose **Play selection**. Clear the selection to hear the whole script. In **Voice → Pronunciation dictionary**, enter `SQL` under **Written as** and `sequel` under **Read as**. Choose **Add pronunciation** and play a sentence containing SQL. The written text stays intact.
+3. **Set a target.** In **Timing**, enter 30 seconds. The default estimate assumes 150 words per minute at 1×, giving you about 75 words. The teleprompter scrolls for the estimated reading time. Your actual pauses affect the take.
+4. **Check your microphone.** Choose the input in **Voice takes** and select **Check mic**. Allow microphone access. Speak at your usual volume, watch the meter and adjust your distance if the signal is too low or clips. Choose **End check**.
+5. **Record.** Open **Teleprompter**, adjust the type size and choose **Full screen** if useful. **Record a take** starts a three-second countdown, then begins recording and scrolling together. Touch or use the wheel to pause scrolling. Choose **Stop recording**, then **Exit** to edit.
+6. **Compare.** Choose **Record another take**. Select **Compare** on two takes, play them in turn and star your favorite. Each shows the difference from its original target. For a complete read, choose **Use my pace** when available. Resonance estimates words per minute from script length and clip duration. **Timing → Use playback speed** resets this preference.
+7. **Edit and keep.** Open **Trim**. Drag the handles, enter times from the original WAV or choose **Trim silence** to remove quiet edges. Try **Normalize**, **Fade in** or **Fade out**. Preview with **Loop selection**, then **Apply trim**. Choose **Keep on device** to reopen the editable take here or **Download WAV** to keep a separate file. Reopen **Trim → Restore original** to undo edits.
 
-Use **Ctrl + Enter** to play, pause or resume speech and **Ctrl + S** to save. On Mac, use **⌘** in place of Ctrl. **Esc** stops speech and closes the open panel. Use **Stop recording** to finish a microphone take.
+Use **Ctrl + Enter** to play, pause or resume speech and **Ctrl + S** to save. On Mac, use **⌘** in place of Ctrl. **Space** toggles scrolling when the teleprompter script has focus. **Esc** stops speech and closes the open panel. Finish microphone takes with **Stop recording**.
+
+### Bring your own script
+
+- **Import a file.** In **Library**, choose **Import TXT or SRT**. Use UTF-8 text up to 512 KB. The [importer](../src/features/studio/import-script.ts) extracts caption text and discards SRT timestamps. Check the title and choose **Add to library** or confirm the numbered sections. Each section fits the 5,000-character editor.
+- **Pick up a guest draft.** After signing in and choosing an organization in the same browser, open **Library → Copy guest draft to library**. Confirm the copy. The guest draft and its recordings remain in guest mode.
+- **Find older takes.** Use **Filter takes** to select a script or **Favorites**. A star makes a take easier to find. Choose **Keep on device** separately to save it.
 
 ## Architecture
 
@@ -53,9 +61,16 @@ sequenceDiagram
         Listener->>UI: Record a take
         UI->>Browser: Stop speech and request microphone access
         Browser-->>UI: Audio stream after permission
+        opt Teleprompter open
+            UI->>UI: Count down and start scrolling with capture
+        end
         Listener->>UI: Stop recording
         UI->>UI: Release microphone and prepare local WAV
-        UI-->>Listener: Play, trim or download
+        UI-->>Listener: Compare, trim or download
+        opt Keep on device
+            Listener->>UI: Keep this take
+            UI->>Browser: Store original and current edit in IndexedDB
+        end
     else Compare samples
         Listener->>UI: Play Abigail
         UI->>Browser: Set the shared audio source
@@ -67,17 +82,19 @@ sequenceDiagram
 
 The [speech controls](../src/features/studio/use-speech.ts) read [sentence cues](../src/features/studio/script.ts) in order, splitting long sentences for mobile engines. On devices without reliable pause support, resuming may restart the current cue. The [recorder](../src/features/voices/hooks/use-audio-recorder.ts) captures microphone input. Browser speech stops during recording.
 
-The [sample library](https://resonance.ansht.in/samples) matches every search term against names, descriptions, language tags, categories, languages and regions. It uses [precomputed waveforms](../src/features/voices/data/sample-waveforms.json) and loads a [WAV](../public/system-voices/) on play. Two pins stay visible as filters change. The [shared player](../src/hooks/use-audio-playback.ts) plays one recording at a time. Pinning a sample leaves the studio voice unchanged.
+The [sample library](https://resonance.ansht.in/samples) matches every search term against names, descriptions, language tags, categories, languages and regions. It uses [precomputed waveforms](../src/features/voices/data/sample-waveforms.json) and loads a [WAV](../public/system-voices/) on play. Two pins stay visible as filters change and return on reload. The [shared player](../src/hooks/use-audio-playback.ts) plays one recording at a time. Pinning a sample leaves the studio voice unchanged.
 
 ## Storage and privacy
 
 | In preview mode | Where the data goes |
 | --- | --- |
-| Saved scripts and preferences | [Browser local storage](../src/features/studio/use-studio.ts) separates guest data from each account and organization. Anyone using the same browser profile can reopen guest scripts. Clearing site data removes saved scripts and settings. Use **Download .txt** for a backup. |
+| Draft, scripts and voice preferences | [Local storage](../src/features/studio/use-studio.ts) separates guest data from each account and organization. **Library → Clear scripts** removes the current draft and saved scripts in that workspace. Recordings stay separate. |
 | Spoken text | The browser's Web Speech API receives the chosen passage. Some browser or operating system voices send text to an online speech service. |
-| Microphone takes | The open page holds the original WAV and any [trimmed clip](../src/features/studio/recording-wav.ts) in memory. Resonance does not upload them. Reloading the page discards both. |
-| Sample searches | Search terms and filters appear in the URL. Shared links and browser history can include them. Pins last only while the library is open. |
+| Microphone takes | Takes stay in memory until you leave. **Keep on device** saves the original WAV, edits and favorite status to [IndexedDB](../src/features/studio/take-store.ts). Future edits to kept takes save automatically. **Clear kept takes** removes all kept recordings in the current workspace. |
+| Sample searches | Search terms and filters appear in the URL. Shared links and browser history can include them. Pins stay in browser storage for the guest or signed-in workspace. |
 | Feature counts | The [browser](../src/components/usage.tsx) sends a fixed feature name to [`/api/usage`](../src/app/api/usage/route.ts) on the first click per feature per page load. The request omits credentials, referrer and body. The handler logs the feature name. |
+
+Anyone using the same browser profile can open guest scripts and kept guest recordings. Clearing site data or running out of storage can cost you local work. Keep separate backups with **Download .txt** and **Download WAV**. A WAV download contains the current edit. To back up the unedited audio, download it before trimming.
 
 Enable **Do Not Track** or **Global Privacy Control** to opt out of feature counts. These counts cover clicks on speech, voice, timing, teleprompter, recording and WAV download controls. They exclude script text and audio.
 
@@ -87,10 +104,12 @@ Enable **Do Not Track** or **Global Privacy Control** to opt out of feature coun
 | --- | --- |
 | Open `/` signed out, then visit `/guide` and search for `trim` | The guest studio opens first. The guide shows matching tasks without requiring sign-in. |
 | Clear the script, then paste two sentences and select the second | Play and Save are disabled for blank text. **Play selection** reads and highlights only the second sentence. |
-| Save a guest script, reload, then open **Library** | The script is available. **Save a copy** creates a separate entry. |
-| Set a 30-second target at 1×, then start the teleprompter | Timing shows a 75-word budget. Scrolling pauses on touch or wheel input. |
-| Record two takes, trim one, download it and restore the original | The downloaded WAV plays the trimmed interval. The restored take has its full duration. |
-| In `/samples`, filter by **Customer Service**, **English** and **India** | Anaya and Meera appear. Pin both, clear filters and play each in turn. The list returns to 20 and only one clip plays at once. |
+| Edit a guest script, reload, then save and open **Library** | The draft returns before saving. **Save a copy** creates a separate entry. |
+| Import a UTF-8 TXT longer than 5,000 characters, then import an SRT file | The TXT appears as numbered sections and captions have no timestamps. |
+| Set a 30-second target at 1× with no personal pace, then start the teleprompter | Timing shows a 75-word budget. Scrolling pauses on touch or wheel input. |
+| Check the mic, open the teleprompter and record | Scrolling and capture start after the countdown. Stopping capture pauses scrolling. |
+| Compare two takes, trim one, keep it and download it. Reload and restore the original | Only the kept take returns. The download plays the trimmed interval. The restored take has its full duration. |
+| In `/samples`, filter by **Customer Service**, **English** and **India** | Anaya and Meera appear. Pin both, clear filters, reload and play each in turn. The list returns to 20 and only one clip plays at once. |
 | Open `/text-to-speech` signed out | Clerk requests sign-in. After choosing an organization, the workspace library excludes the guest script. |
 
 ## Troubleshooting
@@ -98,6 +117,7 @@ Enable **Do Not Track** or **Global Privacy Control** to opt out of feature coun
 - **Samples play but speech is silent.** Try **Voice → Browser default**. After voices load, check `window.speechSynthesis?.getVoices().length` in the browser console. If the list stays empty, install a system voice or try another browser. On Linux, check Speech Dispatcher.
 - **The microphone won't start.** Use HTTPS or `localhost`, allow microphone access in the browser and operating system, then check your input device. If you cancel the permission request, choose **Record a take** again.
 - **A script is missing.** Check the browser profile, site address and workspace. Return to `/demo` for guest scripts. If saving fails or a second tab changed the library, download the current text before reloading.
+- **A take will not save.** Download the WAV before reloading. Check available browser storage. If another tab changed the take, reopen the studio to see the latest saved version.
 - **The sample list is empty.** Choose **Clear filters** to remove the search and all three filters. If playback fails, open [Abigail's WAV](https://resonance.ansht.in/system-voices/Abigail.wav) directly to check the static file.
 
 ## Deployment
