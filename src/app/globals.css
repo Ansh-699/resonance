@@ -128,3 +128,23 @@
         cursor: pointer;
     }
 }
+
+:root {
+  --foreground: #172d35;
+  --primary: #006e66;
+  --primary-foreground: white;
+  --ring: #00776d;
+  --muted-foreground: #48645f;
+  --sidebar-foreground: #38544f;
+  --sidebar-accent: #e4f2ed;
+  --sidebar-accent-foreground: #045d56;
+  --border: #d4e1dd;
+}
+::selection { background: #b4e5d8; color: #112d2c; }
+:where(a, button, input, textarea, select, summary):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

@@ -1,16 +1,21 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { previewOnly } from "@/lib/preview";
 import { NextResponse } from "next/server";
 
-const isPublicRoute = createRouteMatcher(["/sign-in(.*)", "/sign-up(.*)"]);
+const isPublicRoute = createRouteMatcher(["/sign-in(.*)", "/sign-up(.*)", "/demo", "/guide"]);
 
 const isOrgSelectionRoute = createRouteMatcher(["/org-selection(.*)"]);
 
 export default clerkMiddleware(async (auth, req) => {
-  const { userId, orgId } = await auth();
 
   // Allow public routes
   if (isPublicRoute(req)) {
     return NextResponse.next();
+  }
+
+  const { userId, orgId } = await auth();
+  if (!userId && previewOnly && req.nextUrl.pathname === "/") {
+    return NextResponse.redirect(new URL("/demo", req.url));
   }
 
   // Protect non-public routes
