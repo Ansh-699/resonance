@@ -13,6 +13,7 @@ import { TEXT_MAX_LENGTH } from "@/features/text-to-speech/data/constants";
 import { cn } from "@/lib/utils";
 import { RecordingDesk } from "./recording-desk";
 import { clock, estimate } from "./script";
+import { ScriptSources } from "./script-sources";
 import { Timing, VoiceSettings } from "./studio-settings";
 import { Teleprompter } from "./teleprompter";
 import { useSpeech } from "./use-speech";
@@ -161,6 +162,12 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
                 {!conflict && scripts.some((s) => s.id === id) && <Button variant="ghost" size="sm" disabled={empty} onClick={() => save(true)}>Save a copy</Button>}
                 <Button variant="outline" size="sm" onClick={() => load({ id: crypto.randomUUID(), title: "", text: "" })}><FilePlus2 />New script</Button>
               </div>
+              <ScriptSources load={load} save={(sections) => {
+                if (!saveScripts([...sections, ...scripts])) return false;
+                if (!dirty && !unsafe) load(sections[0]);
+                toast.success(sections.length === 1 ? "Script added to your library." : `Added ${sections.length} sections to your library.`);
+                return true;
+              }} />
               {guest && <Button size="sm" variant="outline" onClick={() => copyGuest(guest)}>Copy guest draft to library</Button>}
               {scope === "guest" && <p className="text-xs text-[#49636a]">After signing in on this device, open Library to copy your guest draft.</p>}
               {scripts.length === 0 && <p className="text-[#49636a]">Save a script to open it here next time.</p>}
