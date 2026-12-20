@@ -29,16 +29,17 @@
 
 ## Try it
 
-Open the [guest studio](https://resonance.ansht.in/demo) without signing in. Select the last question in the harbour story and choose **Play selection**. Change the speed under **Voice**, then replay the question to hear the difference.
+Open the [guest studio](https://resonance.ansht.in/demo) without signing in. Select the last question in the harbour story and choose **Play selection**. Try a different speed under **Voice**, then replay the question.
 
 | Try this | How |
 | --- | --- |
-| A script of your own | Paste up to 5,000 characters. Choose a browser voice, adjust pitch or add a pronunciation. Choose **Save** to keep the script in **Library** or **Download .txt** for a backup. |
-| A 30-second read | Set **Timing** to 30 seconds. At 1×, aim for 75 words. Open **Teleprompter** and choose **Start scroll**. |
-| Two takes | Choose **Record a take**, allow microphone access and read aloud. Stop recording and try again. Compare takes, trim silence and **Download WAV** before leaving the page. |
-| [20 voice samples](https://resonance.ansht.in/samples) | Filter by region **India** and pin Anaya and Meera. Play each recording for reference. The studio uses voices available through your browser. |
+| Bring a script | In **Library**, choose a template or import a UTF-8 TXT or SRT file up to 512 KB. Long scripts split into numbered sections of up to 5,000 characters each. |
+| Rehearse a 30-second read | Set **Timing** to 30 seconds. The default pace gives you 75 words. Choose **Check mic**, then open **Teleprompter** and select **Record a take**. Scrolling and recording start together after three seconds. |
+| Find your pace | Record a second take. Choose **Compare** on both, listen in turn and star your favorite. After reading the full script, choose **Use my pace** to adjust future time estimates and scrolling. |
+| Edit and keep a take | Under **Trim**, drag the waveform handles, try a fade and choose **Loop selection**. Apply the edit, then **Keep on device** to reopen it later or **Download WAV** for a backup. |
+| [Explore 20 voice samples](https://resonance.ansht.in/samples) | Filter by region **India** and pin Anaya and Meera. The samples are recordings for reference. The studio reads your script using voices available through your browser. |
 
-The [studio guide](https://resonance.ansht.in/guide) has searchable instructions and keyboard shortcuts. Sign in and choose an organization for more practice scripts and a separate local library.
+The [studio guide](https://resonance.ansht.in/guide) has searchable instructions and keyboard shortcuts. Sign in and choose an organization for more practice scripts and a separate local library. To bring your guest draft along, choose **Library → Copy guest draft to library** in the same browser.
 
 ## Architecture
 
@@ -49,9 +50,11 @@ flowchart TD
     Guest["Guest studio"] --> Studio["Rehearsal editor"]
     Account["Clerk workspace"] --> Studio
     Studio -->|Play| Speech["Web Speech API"]
-    Studio -->|Save| Local["Browser storage"]
+    Studio -->|Draft and library| Local["Local storage"]
     Studio -->|Record| Mic["Microphone"]
-    Mic --> Take["Trim and download WAV"]
+    Mic --> Take["Compare and edit takes"]
+    Take -->|Keep on device| DB["IndexedDB"]
+    Take -->|Download| WAV["WAV file"]
     Library["Sample library"] --> Files["20 bundled WAV files"]
     Files --> Player["Shared audio player"]
     classDef app fill:#102552,stroke:#498BDE,color:#F5F9FF
@@ -60,7 +63,9 @@ flowchart TD
     class Speech,Mic,Player sound
 ```
 
-Saved scripts and preferences stay in this browser. Microphone takes stay in memory until you leave the page. Some browser voices use an online speech service. The app counts clicks by feature name, excluding scripts and audio. See [storage and privacy](docs/README.md#storage-and-privacy) for opt-outs and the [playback sequence](docs/README.md#how-playback-works) for audio handling.
+The editor recovers your latest draft automatically. **Save** adds it to the local library. Recordings disappear when you leave unless you keep or download them. Anyone using your browser profile can reopen guest drafts and kept guest recordings.
+
+Some browser voices use an online speech service. The app counts clicks by feature name, excluding scripts and audio. See [storage and privacy](docs/README.md#storage-and-privacy) for opt-outs and the [playback sequence](docs/README.md#how-playback-works) for audio handling.
 
 ### Repository map
 
@@ -96,7 +101,7 @@ Leave `CHATTERBOX_API_KEY` unset for preview mode. Run `npm run dev` and open [l
 
 ## Display preferences
 
-Open the [guide](https://resonance.ansht.in/guide) to enable a high contrast theme. The setting stays in this browser.
+Use **Studio tour** for a walkthrough or **Dark studio** for a dimmer workspace. Open the [guide](https://resonance.ansht.in/guide) to enable high contrast.
 
 ## Checks
 
@@ -107,10 +112,11 @@ node scripts/check-usage.mjs
 npx tsx scripts/check-preview.ts
 npx tsx scripts/check-studio.ts
 npx tsx scripts/check-recording.ts
+npx tsx scripts/check-takes.ts
 npm run build
 ```
 
-These match [GitHub Actions](.github/workflows/checks.yml). The scripts check feature counts and opt-outs, sample metadata and filters, disabled cloud handlers, speech cues, timing and WAV trimming. Follow the [playback checklist](docs/README.md#playback-checks) to verify browser speech and microphone access.
+These match [GitHub Actions](.github/workflows/checks.yml). The scripts check feature counts and opt-outs, sample metadata and filters, disabled cloud handlers, script imports, speech cues, timing, WAV edits and take recovery. Follow the [playback checklist](docs/README.md#playback-checks) to verify browser speech and microphone access.
 
 ## Deployment
 
