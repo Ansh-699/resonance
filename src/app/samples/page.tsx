@@ -18,6 +18,7 @@ export default function Samples() {
           </Link>
           <Link href="/demo" className="rounded-lg border border-[#b7cbc5] bg-white px-4 py-2.5 text-sm font-medium hover:border-primary">Open studio</Link>
         </header>
+        <h1 className="mb-3 text-3xl font-semibold tracking-tight sm:text-4xl">Voice samples</h1>
         <Suspense fallback={<p role="status">Loading the sample library…</p>}>
           <SampleLibrary />
         </Suspense>
