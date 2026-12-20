@@ -31,7 +31,7 @@ export function PageHeader({
             </Link>
          </Button>
          <Button variant="outline" size="sm" asChild>
-          <Link href="https://github.com/Ansh-699/resonance/tree/main/docs" aria-label="Docs" target="_blank" rel="noreferrer">
+          <Link href="/guide" aria-label="Docs" >
             <BookOpen />
             <span className="hidden lg:block">Docs</span>
           </Link>

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import type { Metadata } from "next";
 import { TextToSpeechView } from "@/features/text-to-speech/views/text-to-speech-view";
 import { previewOnly } from "@/lib/preview";
@@ -14,8 +15,11 @@ export default async function TextToSpeechPage({
 
   if (previewOnly) {
     return (
-      <div className="mx-auto w-full max-w-4xl overflow-y-auto p-4 lg:p-10">
+      <div className="min-h-0 overflow-y-auto bg-[#f2f6f4]">
+        <PageHeader title="Read aloud" />
+        <div className="mx-auto max-w-5xl p-4 lg:p-10">
         <TextInputPanel initialText={typeof text === "string" ? text : ""} />
+        </div>
       </div>
     );
   }

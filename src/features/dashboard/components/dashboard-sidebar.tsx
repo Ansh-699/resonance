@@ -135,7 +135,7 @@ export function DashboardSidebar() {
     },
     {
       title: "Documentation",
-      url: "https://github.com/Ansh-699/resonance/tree/main/docs",
+      url: "/guide",
       icon: BookOpen,
     },
   ];
