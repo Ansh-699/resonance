@@ -17,6 +17,7 @@ export const metadata = {
 const shortcuts = previewOnly ? [
   ["Play, pause or resume speech", "Ctrl + Enter"],
   ["Save this script", "Ctrl + S"],
+  ["Toggle scroll with the script focused", "Space"],
   ["Stop speech and close the open panel", "Esc"],
 ] : [["Toggle the dashboard sidebar", "Ctrl + B"]];
 
@@ -75,8 +76,9 @@ export default function GuidePage() {
               <h2 className="text-lg font-semibold tracking-tight">Changelog</h2>
               <time dateTime="2026-12-20" className="mt-1 block text-[#006e66]">20 December 2026</time>
               <p className="mt-2 text-[#48645f]">
-                {previewOnly && "The studio now includes a timed teleprompter, a pronunciation dictionary and reversible WAV trimming. "}
-                You can now filter recordings by language, region or category and pin two to compare them.
+                {previewOnly
+                  ? "Recover a draft, import subtitles and record with the teleprompter. Compare two takes, loop a waveform selection and keep the edit on this device."
+                  : "Filter recordings by language, region or category and pin two to compare them."}
               </p>
             </section>
           </aside>

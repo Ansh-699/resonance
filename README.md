@@ -34,7 +34,7 @@ Open the [guest studio](https://resonance.ansht.in/demo) without signing in. Sel
 | Try this | How |
 | --- | --- |
 | Bring a script | In **Library**, choose a template or import a UTF-8 TXT or SRT file up to 512 KB. Long scripts split into numbered sections of up to 5,000 characters each. |
-| Rehearse a 30-second read | Set **Timing** to 30 seconds. The default pace gives you 75 words. Choose **Check mic**, then open **Teleprompter** and select **Record a take**. Scrolling and recording start together after three seconds. |
+| Rehearse a 30-second read | Set **Timing** to 30 seconds. The default pace gives you 75 words. Choose **Check mic**, speak and select **End check**. Open **Teleprompter** and select **Record a take**. Scrolling and recording start together after three seconds. |
 | Find your pace | Record a second take. Choose **Compare** on both, listen in turn and star your favorite. After reading the full script, choose **Use my pace** to adjust future time estimates and scrolling. |
 | Edit and keep a take | Under **Trim**, drag the waveform handles, try a fade and choose **Loop selection**. Apply the edit, then **Keep on device** to reopen it later or **Download WAV** for a backup. |
 | [Explore 20 voice samples](https://resonance.ansht.in/samples) | Filter by region **India** and pin Anaya and Meera. The samples are recordings for reference. The studio reads your script using voices available through your browser. |
