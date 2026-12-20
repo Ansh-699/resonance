@@ -18,14 +18,15 @@ import { Teleprompter } from "./teleprompter";
 import { useSpeech } from "./use-speech";
 import { type Preferences, type Script, useStudio } from "./use-studio";
 
-const blank = { id: "", text: "", title: "" };
 const page = "relative h-64 @md:h-48 w-full overflow-y-auto px-4 py-2 font-serif text-xl leading-relaxed wrap-anywhere whitespace-pre-wrap @md:px-6 @md:text-[22px] @md:leading-relaxed";
 
 export function ScriptStudio({ scope, initialText }: { scope: string; initialText: string }) {
-  const { scripts, saveScripts, settings, update: persist } = useStudio(scope);
-  const [draft, setDraft] = useState({ ...blank, text: initialText });
+  const {
+    scripts, saveScripts, settings, update: persist, draft, edit, dirty, conflict, unsafe,
+    bytes, guest, reload, clearScripts,
+  } = useStudio(scope, initialText);
   const { id, title, text } = draft;
-  const [dirty, setDirty] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const [panel, setPanel] = useState<"library" | "voice" | "timing" | "prompter" | null>(null);
   const [selection, setSelection] = useState<{ start: number; end: number } | null>(null);
   const { voices, voice, language, cue, toggle, stop, replay } = useSpeech(text, selection, settings);
@@ -47,10 +48,11 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
   }
 
   function load(script: Script) {
-    if (dirty && !window.confirm("Discard unsaved changes to this script?")) return;
+    if (conflict) return toast.error("Load the latest draft before switching scripts.");
+    if ((dirty || unsafe) && !window.confirm("Replace this draft? Save a copy in the library first to keep your edits.")) return;
     stop();
-    setDraft(script);
-    setDirty(false);
+    edit(script);
+    setDismissed(true);
     setSelection(null);
     setPanel(null);
   }
@@ -58,22 +60,27 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
   function save(copy = false) {
     if (empty) return;
     const next = {
-      id: !copy && id ? id : crypto.randomUUID(),
+      id: copy || conflict ? crypto.randomUUID() : id,
       title: title.trim() || text.trim().split("\n")[0].slice(0, 56),
       text,
     };
     if (saveScripts([next, ...scripts.filter((script) => script.id !== next.id)])) {
-      setDraft(next);
-      setDirty(false);
-      toast.success("Script saved in this browser.");
+      if (!conflict) edit(next);
+      toast.success(conflict ? "Copy saved. Load the latest draft to resume editing." : "Script saved in this browser.");
     }
   }
 
   function remove(script: Script) {
-    if (!window.confirm(`Delete “${script.title}” from this browser?`)) return;
-    if (saveScripts(scripts.filter((item) => item.id !== script.id)) && script.id === id) {
-      setDraft({ ...draft, id: "" });
-      setDirty(true);
+    if (!window.confirm(`Delete “${script.title}” from the library? Open drafts and recordings will stay on this device.`)) return;
+    saveScripts(scripts.filter((item) => item.id !== script.id));
+  }
+
+  function copyGuest(script: Script) {
+    if (!window.confirm("Copy this browser’s guest script to your workspace library? The original stays in guest mode. Recordings stay separate.")) return;
+    const copy = { ...script, title: script.title.trim() || "Guest script" };
+    if (saveScripts([copy, ...scripts])) {
+      if (!dirty && !unsafe) load(copy);
+      toast.success("Guest script copied to your library.");
     }
   }
 
@@ -112,13 +119,28 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
         <Teleprompter text={text} seconds={stats.seconds} pace={stats.pace} exit={() => setPanel(null)} />
       ) : (
         <section aria-label="Script editor" className="overflow-hidden rounded-2xl border border-[#cadad5] bg-white shadow-[0_5px_18px_#172d3508]">
+          {unsafe && (
+            <div role="alert" className="flex flex-wrap items-center gap-2 bg-[#ffe1ad] px-4 py-2 text-sm text-[#572d0e]">
+              {conflict ? <>Another tab changed the draft. Save a copy before reloading.
+                <Button size="sm" variant="outline" onClick={() => {
+                  if (!window.confirm("Discard the draft in this tab and load the latest one?")) return;
+                  stop();
+                  setSelection(null);
+                  reload();
+                }}>Load latest</Button></> : "Draft unavailable on this device. Download a copy before leaving."}
+            </div>
+          )}
+          {!dismissed && scope !== "guest" && initialText && text !== initialText && (
+            <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2 text-sm">
+              <p className="mr-auto">You have an open draft.</p>
+              <Button size="sm" variant="outline" onClick={() => load({ id: crypto.randomUUID(), text: initialText, title: "" })}>Use practice script</Button>
+              <Button size="sm" variant="ghost" onClick={() => setDismissed(true)}>Keep draft</Button>
+            </div>
+          )}
           <div className="flex items-center gap-1 border-b border-[#e1ebe7] px-2 py-3 @md:px-4">
             <Input value={title} maxLength={80} aria-label="Script title" placeholder="Untitled script"
               className="mr-auto h-9 truncate border-transparent px-2 font-semibold shadow-none placeholder:text-[#536c69] hover:border-[#cadad5] md:text-base"
-              onChange={(event) => {
-                setDraft({ ...draft, title: event.target.value });
-                setDirty(true);
-              }} />
+              onChange={(event) => edit({ ...draft, title: event.target.value })} />
             <Button variant="ghost" size="sm" aria-label="Script library" title="Script library"
               aria-expanded={panel === "library"} className="aria-expanded:bg-[#def1ec]"
               onClick={() => setPanel(panel === "library" ? null : "library")}>
@@ -126,7 +148,7 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
             </Button>
             <Button variant="outline" size="sm" disabled={empty} onClick={() => save()}
               title="Save script (Ctrl or ⌘ + S)" aria-keyshortcuts="Control+S Meta+S">
-              <Save />Save
+              <Save />{conflict ? "Save a copy" : "Save"}
             </Button>
             <Button size="icon-sm" variant="ghost" disabled={empty} onClick={download}
               title="Download .txt" aria-label="Download .txt"><Download /></Button>
@@ -136,9 +158,11 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
             <section aria-label="Script library" className="space-y-2 border-b bg-[#f4f9f7] p-4 text-sm @md:px-6">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="mr-auto font-medium">Saved in this browser</h2>
-                {id && <Button variant="ghost" size="sm" disabled={empty} onClick={() => save(true)}>Save a copy</Button>}
-                <Button variant="outline" size="sm" onClick={() => load(blank)}><FilePlus2 />New script</Button>
+                {!conflict && scripts.some((s) => s.id === id) && <Button variant="ghost" size="sm" disabled={empty} onClick={() => save(true)}>Save a copy</Button>}
+                <Button variant="outline" size="sm" onClick={() => load({ id: crypto.randomUUID(), title: "", text: "" })}><FilePlus2 />New script</Button>
               </div>
+              {guest && <Button size="sm" variant="outline" onClick={() => copyGuest(guest)}>Copy guest draft to library</Button>}
+              {scope === "guest" && <p className="text-xs text-[#49636a]">After signing in on this device, open Library to copy your guest draft.</p>}
               {scripts.length === 0 && <p className="text-[#49636a]">Save a script to open it here next time.</p>}
               <ul className="max-h-56 divide-y overflow-y-auto">
                 {scripts.map((script) => (
@@ -152,6 +176,16 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
                   </li>
                 ))}
               </ul>
+              <div className="flex flex-wrap items-center justify-between border-t pt-2 text-xs text-[#49636a]">
+                <span>{(bytes / 1024).toFixed(1)} KB in drafts and scripts</span>
+                <Button size="sm" variant="ghost" disabled={!bytes && !unsafe} onClick={() => {
+                  if (clearScripts()) {
+                    stop();
+                    setSelection(null);
+                    setDismissed(true);
+                  }
+                }}>Clear scripts</Button>
+              </div>
             </section>
           )}
 
@@ -160,9 +194,9 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
               className={cn(page, "field-sizing-fixed resize-y rounded-none border-0 shadow-none placeholder:text-[#627977] focus-visible:ring-inset focus-visible:ring-[#006e66]/30 md:text-xl", cue && "hidden")}
               value={text} maxLength={TEXT_MAX_LENGTH} dir="auto"
               onChange={(event) => {
-                setDraft({ ...draft, text: event.target.value });
+                edit({ ...draft, text: event.target.value });
+                setDismissed(true);
                 setSelection(null);
-                setDirty(true);
               }}
               onSelect={({ currentTarget: { selectionStart: start, selectionEnd: end } }) => {
                 setSelection(text.slice(start, end).trim() ? { start, end } : null);
@@ -178,6 +212,7 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-xs text-[#49636a] tabular-nums @md:px-6">
             <span>{stats.words} {stats.words === 1 ? "word" : "words"}</span>
             <span className="flex items-center gap-1"><Clock3 className="size-3.5" />{clock(stats.seconds)} est.</span>
+            {dirty && !unsafe && <span>Draft saved locally</span>}
             <span role="status" className="ml-auto">
               {cue ? `${cue.paused ? "Paused" : "Reading"} · ${cue.index + 1} of ${cue.count}` :
                 `${text.length.toLocaleString("en")} / ${TEXT_MAX_LENGTH.toLocaleString("en")} characters`}
