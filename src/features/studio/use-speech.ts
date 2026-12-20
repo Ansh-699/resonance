@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { pronounce, readingQueue } from "./script";
 import type { Preferences } from "./use-studio";
@@ -18,6 +18,14 @@ export function voiceKey(voice: SpeechSynthesisVoice) {
   return voice.voiceURI || `${voice.lang}:${voice.name}`;
 }
 
+function allowSpeech() {
+  const allowed = window.dispatchEvent(new CustomEvent("resonance:audio", {
+    detail: "speech", cancelable: true,
+  }));
+  if (!allowed) toast.error("Finish recording before playing your script.");
+  return allowed;
+}
+
 export function useSpeech(text: string, selection: Range | null, settings: Preferences) {
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const voice = voices.find((item) => voiceKey(item) === settings.voice);
@@ -33,22 +41,27 @@ export function useSpeech(text: string, selection: Range | null, settings: Prefe
     if (synth.paused) synth.resume();
   }
 
+  const stop = useCallback(() => {
+    cancel();
+    setCue(null);
+  }, []);
+
   useEffect(() => {
     const synth = window.speechSynthesis;
     if (!synth) return;
     const refresh = () => setVoices(synth.getVoices?.() ?? []);
+    const onAudio = (event: Event) => {
+      if ((event as CustomEvent).detail !== "speech") stop();
+    };
+    window.addEventListener("resonance:audio", onAudio);
     refresh();
     synth.addEventListener?.("voiceschanged", refresh);
     return () => {
+      window.removeEventListener("resonance:audio", onAudio);
       synth.removeEventListener?.("voiceschanged", refresh);
       cancel();
     };
-  }, []);
-
-  function stop() {
-    cancel();
-    setCue(null);
-  }
+  }, [stop]);
 
   function play(index = 0) {
     const synth = window.speechSynthesis;
@@ -56,6 +69,7 @@ export function useSpeech(text: string, selection: Range | null, settings: Prefe
       toast.error("This browser doesn’t support speech playback.");
       return;
     }
+    if (!allowSpeech()) return;
     stop();
     const queue = readingQueue(text, language, selection?.start, selection?.end);
 
@@ -102,6 +116,7 @@ export function useSpeech(text: string, selection: Range | null, settings: Prefe
     const synth = window.speechSynthesis;
     if (cue.paused) {
       if (!current.current) return play(cue.index);
+      if (!allowSpeech()) return;
       synth.resume();
     } else {
       synth.pause?.();
