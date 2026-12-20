@@ -17,7 +17,8 @@ export default function DemoPage() {
           <Link href="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
             <Image src="/logo.svg" alt="" width={30} height={30} /> Resonance
           </Link>
-          <nav className="flex items-center gap-4 text-sm font-medium">
+          <nav className="flex items-center gap-2 text-sm font-medium sm:gap-4">
+            <Link href="/samples" className="hover:underline">Samples</Link>
             <Link href="/guide" className="hidden hover:underline sm:block">Studio guide</Link>
             <Link href="/sign-in" className="rounded-lg border border-[#b7cbc5] bg-white px-4 py-2.5 hover:border-[#006e66]">Sign in</Link>
           </nav>
