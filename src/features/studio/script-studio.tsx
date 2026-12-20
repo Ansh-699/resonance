@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
   AudioLines, Clock3, Download, FilePlus2, Library, Pause, Play, RotateCcw, Save,
   Square, TextQuote, Timer, Trash2,
@@ -36,6 +36,40 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
   const current = useRef<HTMLElement>(null);
   const empty = !text.trim();
   const prompter = panel === "prompter";
+  const stage = useRef<HTMLDivElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [session, setSession] = useState(0);
+
+  const syncScroll = useCallback((active: boolean) => {
+    if (active) setSession((previous) => previous + 1);
+    setRunning(active);
+  }, []);
+
+  function toggleSize() {
+    if (expanded) {
+      if (document.fullscreenElement === stage.current) void document.exitFullscreen().catch(() => {});
+      setExpanded(false);
+    } else {
+      // Keep the viewport layout on mobile browsers without element fullscreen.
+      setExpanded(true);
+      void stage.current?.requestFullscreen?.().catch(() => {});
+    }
+  }
+
+  function closePanel() {
+    if (expanded) toggleSize();
+    setRunning(false);
+    setPanel(null);
+  }
+
+  useEffect(() => {
+    function resize() {
+      if (!document.fullscreenElement) setExpanded(false);
+    }
+    document.addEventListener("fullscreenchange", resize);
+    return () => document.removeEventListener("fullscreenchange", resize);
+  }, []);
 
   useEffect(() => {
     const mark = current.current;
@@ -97,7 +131,7 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
     if (event.defaultPrevented || event.repeat || event.isComposing) return;
     if (event.key === "Escape") {
       stop();
-      setPanel(null);
+      closePanel();
     } else if (event.ctrlKey || event.metaKey) {
       if (event.key === "Enter" && !prompter && !empty) {
         event.preventDefault();
@@ -115,9 +149,11 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
   }, []);
 
   return (
-    <div className="@container space-y-5 text-[#172d35] accent-[#006e66]">
+    <div ref={stage} className={cn("@container space-y-5 text-[#172d35] accent-[#006e66]",
+      expanded && "fixed inset-0 z-50 h-dvh overflow-auto overscroll-contain bg-[#172d35] p-2")}>
       {prompter ? (
-        <Teleprompter text={text} seconds={stats.seconds} pace={stats.pace} exit={() => setPanel(null)} />
+        <Teleprompter text={text} seconds={stats.seconds} pace={stats.pace} exit={closePanel}
+          running={running} setRunning={setRunning} session={session} expanded={expanded} toggleSize={toggleSize} />
       ) : (
         <section aria-label="Script editor" className="overflow-hidden rounded-2xl border border-[#cadad5] bg-white shadow-[0_5px_18px_#172d3508]">
           {unsafe && (
@@ -247,6 +283,7 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
               </Button>
               <Button variant="ghost" size="sm" data-feature="teleprompter" disabled={!stats.words} onClick={() => {
                 stop();
+                setRunning(false);
                 setPanel("prompter");
               }}>
                 <TextQuote />Teleprompter
@@ -261,7 +298,11 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
           )}
         </section>
       )}
-      <RecordingDesk />
+      <RecordingDesk scope={scope} script={draft} target={settings.target}
+        prompter={prompter} onScroll={syncScroll} onPace={(pace: number) => {
+          persist({ pace });
+          toast.success(`Timing and teleprompter now use ${pace} words per minute.`);
+        }} />
     </div>
   );
 }
