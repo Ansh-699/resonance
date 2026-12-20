@@ -26,4 +26,5 @@ jobs:
       - run: npx tsx scripts/check-preview.ts
       - run: npx tsx scripts/check-studio.ts
       - run: npx tsx scripts/check-recording.ts
+      - run: npx tsx scripts/check-takes.ts
       - run: npm run build

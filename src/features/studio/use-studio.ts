@@ -34,7 +34,7 @@ function subscribe(refresh: () => void) {
   return () => window.removeEventListener("storage", refresh);
 }
 
-function useStored<T>(key: string, schema: z.ZodType<T>, fallback: T) {
+export function useStored<T>(key: string, schema: z.ZodType<T>, fallback: T) {
   const raw = useSyncExternalStore(subscribe, () => {
     try {
       return localStorage.getItem(key);

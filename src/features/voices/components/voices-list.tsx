@@ -1,4 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { useAuth } from "@clerk/nextjs";
+import { usePathname } from "next/navigation";
+import { z } from "zod";
+import { useStored } from "@/features/studio/use-studio";
 import { Pause, Pin, Play, X } from "lucide-react";
 import { useQueryStates } from "nuqs";
 
@@ -23,6 +27,9 @@ function Waveform({ seconds, bars }: NonNullable<Recording["waveform"]>) {
   );
 }
 
+const selection = z.array(z.string()).max(2);
+const noPins: string[] = [];
+
 interface VoicesListProps {
   voices: Recording[];
   actions?: (voice: Recording) => ReactNode;
@@ -30,7 +37,15 @@ interface VoicesListProps {
 
 export function VoicesList({ voices, actions }: VoicesListProps) {
   const [filters, setFilters] = useQueryStates(voicesSearchParams);
-  const [pins, setPins] = useState<string[]>([]);
+  const { userId, orgId } = useAuth();
+  const guest = usePathname() === "/samples";
+  const scope = guest ? "guest" : userId && orgId ? userId + ":" + orgId : null;
+  const [saved, write] = useStored("resonance:" + scope + ":pins", selection, noPins);
+  const [temporary, setTemporary] = useState<{ scope: string | null; ids: string[] }>();
+  const pins = temporary?.scope === scope ? temporary.ids : saved;
+  function setPins(ids: string[]) {
+    setTemporary(scope && write(ids, !ids.length) ? undefined : { scope, ids });
+  }
   const { source, isLoading, isPlaying, toggleSource, pause } = useAudioPlayback();
   const results = filterVoices(voices, filters);
   const pinned = pins.flatMap((id) => voices.filter((voice) => voice.id === id));
