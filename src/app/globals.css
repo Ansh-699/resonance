@@ -161,3 +161,50 @@ html[data-high-contrast] main { background-color: #fff; color: #071c1b; }
 html[data-high-contrast] main :is(header, section, input, select, textarea, .border, .border-b, .border-t) { border-color: #63827e; }
 html[data-high-contrast] main textarea { color: #071c1b; font-weight: 500; }
 html[data-high-contrast] main :is(a, button):focus-visible { outline: 3px double currentColor; }
+
+/* Only the rehearsal surface adopts the speaker’s lighting preference. */
+:is(.studio-page, .overflow-y-auto):has(> div > .studio-dark), .studio-dark {
+  color-scheme: dark;
+  --background: #182e35;
+  --foreground: #edf7f4;
+  --muted-foreground: #b4cbc9;
+  --primary: #92e6d4;
+  --primary-foreground: #0d302c;
+  --accent: #26454a;
+  --accent-foreground: #f3fffc;
+  --border: #3f5e61;
+  --input: #638485;
+  --ring: #9cecd9;
+  --destructive: #ffafb6;
+  color: var(--foreground);
+  background-color: #0f2128;
+
+  & .bg-white { background-color: var(--background); }
+  & :is([class~="bg-[#f4f9f7]"], [class~="bg-[#f7faf9]"]) { background-color: #14292e; }
+  & :is([class~="bg-[#def1ec]"], button[aria-expanded="true"], button[aria-pressed="true"]) {
+    background-color: var(--accent);
+    color: var(--primary);
+  }
+  & [class~="text-[#006e66]"] { color: var(--primary); }
+  & [class~="text-[#49636a]"] { color: var(--muted-foreground); }
+  & [class~="text-[#a22536]"] { color: var(--destructive); }
+  & :is([class~="text-[#974816]"], [class~="text-[#855211]"]) { color: #ffd294; }
+  & :is(header, section, .border-b, .border-t, [data-variant="outline"], a.border) { border-color: var(--border); }
+  & :is(select, option) { background-color: var(--background); }
+  & .group:hover, & .group:focus-visible, & a.border:hover { background-color: var(--accent); }
+  & [data-variant="outline"] { color: var(--foreground); }
+  & path[stroke="#00736a"] { stroke: #92e6d4; }
+  & path[stroke="#a9c5bf"] { stroke: #4e777e; }
+  & path[stroke="#c65736"] { stroke: #ffa880; }
+}
+html[data-high-contrast] :is(.studio-page, .overflow-y-auto):has(> div > .studio-dark),
+html[data-high-contrast] .studio-dark {
+  --foreground: white;
+  --muted-foreground: #d8eeec;
+  --border: #afcdca;
+  --input: #afcdca;
+  & :is(header, section, input, select, textarea, .border, .border-b, .border-t) {
+    border-color: var(--border);
+    color: var(--foreground);
+  }
+}

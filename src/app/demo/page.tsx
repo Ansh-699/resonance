@@ -11,7 +11,7 @@ const example = "At six in the morning, the harbour still belongs to the birds. 
 export default function DemoPage() {
   if (!previewOnly) notFound();
   return (
-    <main className="min-h-dvh bg-[#f2f6f4] text-[#172d35]">
+    <main className="studio-page min-h-dvh bg-[#f2f6f4] text-foreground">
       <div className="mx-auto max-w-5xl px-4 pb-16 sm:px-8">
         <header className="flex items-center justify-between gap-2 border-b border-[#cbdad6] py-5">
           <Link href="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
@@ -23,10 +23,10 @@ export default function DemoPage() {
             <Link href="/sign-in" className="rounded-lg border border-[#b7cbc5] bg-white px-4 py-2.5 hover:border-[#006e66]">Sign in</Link>
           </nav>
         </header>
-        <div className="relative flex items-center justify-between gap-4 py-7 sm:py-10">
+        <div className="relative flex items-center justify-between gap-4 pt-7 pb-4 sm:pt-10 sm:pb-6">
           <div>
             <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">Rehearsal studio</h1>
-            <p className="mt-2 max-w-lg text-sm leading-relaxed text-[#48645f] sm:text-base">Read the sample aloud or paste your own script. Try a new pace, then record a take.</p>
+            <p className="mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">Read the sample aloud or paste your own script. Try a new pace, then record a take.</p>
           </div>
           <svg aria-hidden="true" viewBox="0 0 324 88" className="hidden w-1/3 md:block">
             {Array.from({length: 81}, (_, i) => {
@@ -37,8 +37,8 @@ export default function DemoPage() {
           </svg>
         </div>
         <TextInputPanel guest initialText={example} />
-        <footer className="flex flex-wrap items-start justify-between gap-3 py-6 text-sm leading-relaxed text-[#48645f]">
-          <p className="max-w-xl">Guest scripts save in this browser. Some devices use an online speech service. Download your recordings before leaving.</p>
+        <footer className="flex flex-wrap items-start justify-between gap-3 py-6 text-sm leading-relaxed text-muted-foreground">
+          <p className="max-w-xl">Drafts stay in this browser. Some voices use online services. Keep or download your takes before leaving.</p>
           <Link href="/guide" className="font-medium underline underline-offset-4">Guide and shortcuts</Link>
         </footer>
       </div>

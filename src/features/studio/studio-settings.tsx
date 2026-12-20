@@ -54,15 +54,15 @@ export function VoiceSettings({ voices, settings, update }: SettingsProps & { vo
             value={pitch} onChange={(event) => update({ pitch: event.target.valueAsNumber })} />
         </label>
       </div>
-      <p className="text-xs leading-relaxed text-[#49636a]">
+      <p className="text-xs leading-relaxed text-muted-foreground">
         {!voices.length && "No voices listed. Try the browser default or install a system voice. "}
         Some browser voices use an online service. Settings stay on this device.
       </p>
       <details className="border-t border-[#d9e6e2] pt-3">
-        <summary className="cursor-pointer font-medium text-[#006e66]">
+        <summary className="cursor-pointer font-medium text-primary">
           Pronunciation dictionary ({dictionary.length})
         </summary>
-        <p className="my-2 text-xs text-[#49636a]">Match whole words and phrases, ignoring case. Only playback changes.</p>
+        <p className="my-2 text-xs text-muted-foreground">Match whole words and phrases, ignoring case. Only playback changes.</p>
         <form className="grid items-end gap-2 @md:grid-cols-[1fr_1fr_auto]" onSubmit={(event) => {
           event.preventDefault();
           const form = event.currentTarget;
@@ -111,7 +111,7 @@ export function Timing({ settings, update, stats }: SettingsProps & { stats: Ret
       {settings.pace ? (
         <div>
           <p>Personal pace · {pace} words/min</p>
-          <button className="min-h-9 font-medium text-[#006e66] underline underline-offset-4"
+          <button className="min-h-9 font-medium text-primary underline underline-offset-4"
             onClick={() => update({ pace: undefined })}>Use playback speed</button>
         </div>
       ) : <Speed settings={settings} update={update} />}
@@ -119,7 +119,7 @@ export function Timing({ settings, update, stats }: SettingsProps & { stats: Ret
         At {pace} words/min, {clock(settings.target)} fits about {budget} words.{" "}
         {cut > 0
           ? <strong className="text-[#974816]">Cut {cut} {cut === 1 ? "word" : "words"} or read at {requiredPace} words/min.</strong>
-          : stats.words > 0 && <strong className="text-[#006e66]">Within target.</strong>}
+          : stats.words > 0 && <strong className="text-primary">Within target.</strong>}
       </p>
     </div>
   );

@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
-  AudioLines, Clock3, Download, FilePlus2, Library, Pause, Play, RotateCcw, Save,
+  AudioLines, Clock3, Download, FilePlus2, Library, Moon, Pause, Play, RotateCcw, Save, Sun,
   Square, TextQuote, Timer, Trash2,
 } from "lucide-react";
+import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,8 +19,9 @@ import { Timing, VoiceSettings } from "./studio-settings";
 import { StudioTour } from "./studio-tour";
 import { Teleprompter } from "./teleprompter";
 import { useSpeech } from "./use-speech";
-import { type Preferences, type Script, useStudio } from "./use-studio";
+import { type Preferences, type Script, useStored, useStudio } from "./use-studio";
 
+const darkPreference = z.boolean();
 const page = "relative h-64 @md:h-48 w-full overflow-y-auto px-4 py-2 font-serif text-xl leading-relaxed wrap-anywhere whitespace-pre-wrap @md:px-6 @md:text-[22px] @md:leading-relaxed";
 
 export function ScriptStudio({ scope, initialText }: { scope: string; initialText: string }) {
@@ -28,6 +30,9 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
     bytes, guest, reload, clearScripts,
   } = useStudio(scope, initialText);
   const { id, title, text } = draft;
+  const [savedDark, setDark] = useStored("resonance:dark", darkPreference, false);
+  const [temporaryDark, setTemporaryDark] = useState<boolean>();
+  const dark = temporaryDark ?? savedDark;
   const [dismissed, setDismissed] = useState(false);
   const [panel, setPanel] = useState<"library" | "voice" | "timing" | "prompter" | null>(null);
   const [selection, setSelection] = useState<{ start: number; end: number } | null>(null);
@@ -150,20 +155,24 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
   }, []);
 
   return (
-    <div ref={stage} className={cn("@container space-y-5 text-[#172d35] accent-[#006e66]",
+    <div ref={stage} className={cn("@container space-y-5 text-foreground accent-primary", dark && "studio-dark",
       expanded && "fixed inset-0 z-50 h-dvh overflow-auto overscroll-contain bg-[#172d35] p-2")}>
       {!prompter && (
         <div className="mb-2 flex items-start justify-between gap-1">
           <StudioTour show={(target) => {
             setPanel(target === "recorder" ? null : target);
             requestAnimationFrame(() => {
-              const selector = target === "library" ? '[aria-label="Script library"] button'
+              const selector = target === "library" ? '[aria-label="Start from a template"]'
                 : target === "timing" ? 'input[type="number"]' : '[aria-label="Microphone input"]';
               const control = stage.current?.querySelector<HTMLElement>(selector);
               control?.focus({ preventScroll: true });
               control?.scrollIntoView({ block: "center" });
             });
           }} />
+          <Button variant="ghost" size="sm" aria-pressed={dark} aria-label="Dark studio" title="Dark studio"
+            className="shrink-0 max-sm:size-9" onClick={() => setTemporaryDark(setDark(!dark) ? undefined : !dark)}>
+            {dark ? <Sun /> : <Moon />}<span className="hidden sm:inline">Dark studio</span>
+          </Button>
         </div>
       )}
       {prompter ? (
@@ -191,7 +200,7 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
           )}
           <div className="flex items-center gap-1 border-b border-[#e1ebe7] px-2 py-3 @md:px-4">
             <Input value={title} maxLength={80} aria-label="Script title" placeholder="Untitled script"
-              className="mr-auto h-9 truncate border-transparent px-2 font-semibold shadow-none placeholder:text-[#536c69] hover:border-[#cadad5] md:text-base"
+              className="mr-auto h-9 truncate border-transparent px-2 font-semibold shadow-none placeholder:text-muted-foreground hover:border-[#cadad5] md:text-base"
               onChange={(event) => edit({ ...draft, title: event.target.value })} />
             <Button variant="ghost" size="sm" aria-label="Script library" title="Script library"
               aria-expanded={panel === "library"} className="aria-expanded:bg-[#def1ec]"
@@ -220,8 +229,8 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
                 return true;
               }} />
               {guest && <Button size="sm" variant="outline" onClick={() => copyGuest(guest)}>Copy guest draft to library</Button>}
-              {scope === "guest" && <p className="text-xs text-[#49636a]">After signing in on this device, open Library to copy your guest draft.</p>}
-              {scripts.length === 0 && <p className="text-[#49636a]">Save a script to open it here next time.</p>}
+              {scope === "guest" && <p className="text-xs text-muted-foreground">After signing in on this device, open Library to copy your guest draft.</p>}
+              {scripts.length === 0 && <p className="text-muted-foreground">Save a script to open it here next time.</p>}
               <ul className="max-h-56 divide-y overflow-y-auto">
                 {scripts.map((script) => (
                   <li key={script.id} className="flex items-center gap-2">
@@ -234,7 +243,7 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
                   </li>
                 ))}
               </ul>
-              <div className="flex flex-wrap items-center justify-between border-t pt-2 text-xs text-[#49636a]">
+              <div className="flex flex-wrap items-center justify-between border-t pt-2 text-xs text-muted-foreground">
                 <span>{(bytes / 1024).toFixed(1)} KB in drafts and scripts</span>
                 <Button size="sm" variant="ghost" disabled={!bytes && !unsafe} onClick={() => {
                   if (clearScripts()) {
@@ -249,7 +258,7 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
 
           <div className="pt-3">
             <Textarea aria-label="Text to read aloud" placeholder="Start writing or paste your script here…"
-              className={cn(page, "field-sizing-fixed resize-y rounded-none border-0 shadow-none placeholder:text-[#627977] focus-visible:ring-inset focus-visible:ring-[#006e66]/30 md:text-xl", cue && "hidden")}
+              className={cn(page, "field-sizing-fixed resize-y rounded-none border-0 shadow-none placeholder:text-muted-foreground focus-visible:ring-inset focus-visible:ring-ring/50 md:text-xl", cue && "hidden")}
               value={text} maxLength={TEXT_MAX_LENGTH} dir="auto"
               onChange={(event) => {
                 edit({ ...draft, text: event.target.value });
@@ -262,12 +271,12 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
             {cue && (
               <div className={page} dir="auto">
                 {text.slice(0, cue.start)}
-                <mark ref={current} className="rounded-sm bg-[#ffe1ad] text-inherit">{text.slice(cue.start, cue.end)}</mark>
+                <mark ref={current} className="rounded-sm bg-[#ffe1ad] text-[#382314]">{text.slice(cue.start, cue.end)}</mark>
                 {text.slice(cue.end)}
               </div>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-xs text-[#49636a] tabular-nums @md:px-6">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-xs text-muted-foreground tabular-nums @md:px-6">
             <span>{stats.words} {stats.words === 1 ? "word" : "words"}</span>
             <span className="flex items-center gap-1"><Clock3 className="size-3.5" />{clock(stats.seconds)} est.{settings.pace && ` at ${settings.pace} wpm`}</span>
             {dirty && !unsafe && <span>Draft saved locally</span>}
@@ -278,7 +287,7 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
           </div>
 
           <div className="flex flex-wrap items-center gap-1 border-t border-[#d9e6e2] bg-[#f7faf9] p-3 @md:px-5 @md:py-4">
-            <Button className="h-10 flex-1 bg-[#006e66] text-white hover:bg-[#00534d] @2xl:flex-none"
+            <Button className="h-10 flex-1 @2xl:flex-none"
               onClick={toggle} disabled={empty} data-feature="speech" title="Play or pause (Ctrl or ⌘ + Enter)" aria-keyshortcuts="Control+Enter Meta+Enter">
               {cue && !cue.paused ? <><Pause fill="currentColor" />Pause</> :
                 <><Play fill="currentColor" />{cue ? "Resume" : selection ? "Play selection" : "Play in browser"}</>}
