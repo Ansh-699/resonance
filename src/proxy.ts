@@ -2,7 +2,7 @@ import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { previewOnly } from "@/lib/preview";
 import { NextResponse } from "next/server";
 
-const isPublicRoute = createRouteMatcher(["/api/usage", "/sign-in(.*)", "/sign-up(.*)", "/demo", "/guide", "/samples"]);
+const isPublicRoute = createRouteMatcher(["/api/usage", "/sign-in(.*)", "/sign-up(.*)", "/demo", "/guide", "/samples", "/system-voices/(.*)"]);
 
 const isOrgSelectionRoute = createRouteMatcher(["/org-selection(.*)"]);
 
