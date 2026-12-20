@@ -1,6 +1,7 @@
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "@/trpc/routers/_app";
 import { VOICE_CATEGORY_LABELS } from "./voice-categories";
+import waveforms from "./sample-waveforms.json";
 import type { VoiceCategory } from "@/generated/prisma/client";
 
 interface VoiceMetadata {
@@ -120,7 +121,7 @@ export type VoiceItem = inferRouterOutputs<AppRouter>["voices"]["getAll"]["custo
 const languages = new Intl.DisplayNames(["en"], { type: "language" });
 const regions = new Intl.DisplayNames(["en"], { type: "region" });
 
-export function describeVoice(voice: VoiceItem) {
+export function describeVoice(voice: VoiceItem, bundled = false) {
   let language = voice.language;
   let region = "";
   try {
@@ -130,7 +131,14 @@ export function describeVoice(voice: VoiceItem) {
   } catch {
     // Older custom voices can have free-form language tags.
   }
-  return { ...voice, labels: { language, region, category: VOICE_CATEGORY_LABELS[voice.category] } };
+  const id = encodeURIComponent(voice.id);
+  return {
+    ...voice,
+    labels: { language, region, category: VOICE_CATEGORY_LABELS[voice.category] },
+    locale: [language, region].filter(Boolean).join(", "),
+    src: bundled ? `/system-voices/${id}.wav` : `/api/voices/${id}`,
+    waveform: bundled ? waveforms[voice.id as keyof typeof waveforms] : undefined,
+  };
 }
 
 export type Recording = ReturnType<typeof describeVoice>;
@@ -150,7 +158,7 @@ export function filterVoices(voices: Recording[], { query = "", category, langua
 }
 
 const bundledVoices = CANONICAL_SYSTEM_VOICE_NAMES.map((name) =>
-  describeVoice({ ...systemVoiceMetadata[name], id: name, name, variant: "SYSTEM" })
+  describeVoice({ ...systemVoiceMetadata[name], id: name, name, variant: "SYSTEM" }, true)
 );
 
 export function getBundledVoices(query = "") {
