@@ -41,6 +41,14 @@ Open the [guest studio](https://resonance.ansht.in/demo) without signing in. Sel
 
 The [studio guide](https://resonance.ansht.in/guide) has searchable instructions and keyboard shortcuts. Sign in and choose an organization for more practice scripts and a separate local library. To bring your guest draft along, choose **Library → Copy guest draft to library** in the same browser.
 
+<details>
+<summary>Watch a rehearsal from timing through waveform editing</summary>
+
+![Studio demo showing timing, teleprompter, dark studio and a recorded take](docs/rehearsal.gif)
+
+[Inspect the waveform editor](docs/edit-take.png) · [Compare sample voices](docs/voices.png)
+</details>
+
 ## Architecture
 
 In preview mode, the guest studio and signed-in dashboard share an editor. Clerk protects the dashboard and checks for an active organization.
