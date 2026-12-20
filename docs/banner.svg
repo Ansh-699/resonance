@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-labelledby="title desc">
+  <title id="title">Resonance</title>
+  <desc id="desc">A voice library and speech preview tool. Blue and violet waveform lines pass through a playback cursor.</desc>
+  <defs>
+    <linearGradient id="paper" x2="1" y2=".45">
+      <stop stop-color="#eff8ff"/><stop offset=".57" stop-color="#e6f4ff"/><stop offset="1" stop-color="#e9e4ff"/>
+    </linearGradient>
+    <linearGradient id="sound">
+      <stop stop-color="#22bede"/><stop offset=".42" stop-color="#1467ed"/><stop offset=".8" stop-color="#8653e9"/><stop offset="1" stop-color="#ee82b1"/>
+    </linearGradient>
+    <linearGradient id="voice" x2="0" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#aeebff" stop-opacity=".65"/></linearGradient>
+    <pattern id="ruler" width="20" height="10" patternUnits="userSpaceOnUse">
+      <path d="M1 0v7" stroke="#6881c5"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="360" rx="24" fill="url(#paper)"/>
+  <g font-family="Inter, Arial, sans-serif">
+    <rect x="76" y="60" width="60" height="60" rx="15" fill="#1570ef"/>
+    <circle cx="100" cy="84" r="13.5" fill="url(#voice)"/><circle cx="112" cy="96" r="13.5" fill="url(#voice)"/>
+    <text x="71" y="221" fill="#102552" font-size="99" font-weight="700" letter-spacing="-5">Resonance</text>
+    <text x="77" y="278" font-size="29" fill="#304b7b">Explore voices and hear your script aloud.</text>
+  </g>
+  <g transform="translate(680 180)">
+    <g fill="url(#ruler)" opacity=".65"><rect y="-130" width="560" height="10"/><rect y="120" width="560" height="10"/></g>
+    <path d="M0 0h560" stroke="#acc4f1"/>
+    <g fill="none" stroke="url(#sound)" stroke-linecap="round">
+      <path stroke-width="6" d="M1-3V3M11-6V6M21-4V4M31-9V9M41-18V18M51-28V28M61-15V15M71-31V31M81-50V50M91-66V66M101-80V80M111-49V49M121-57V57M131-26V26M141-18V18M151-36V36M161-22V22M171-15V15M181-30V30M191-61V61M201-71V71M211-93V93M221-107V107M231-79V79M241-51V51M251-72V72M261-59V59M271-32V32M281-40V40M291-22V22M301-13V13M311-10V10M321-20V20M331-37V37M341-27V27M351-52V52M361-73V73M371-60V60M381-85V85M391-61V61M401-49V49M411-28V28M421-35V35M431-14V14M441-25V25M451-11V11M461-19V19M471-23V23M481-41V41M491-27V27M501-16V16M511-24V24M521-12V12M531-7V7M541-4V4M551-3V3"/>
+    </g>
+    <path d="M266-128v256" stroke="#142959" stroke-width="2"/>
+    <path d="M259-131h14v10l-7 8-7-8z" fill="#142959"/>
+    <circle cx="266" r="37" fill="#173a90" opacity=".09"/>
+    <circle cx="266" r="31" fill="white"/>
+    <path d="M258-13q0-3 3-1l20 12q3 2 0 4l-20 12q-3 2-3-1z" fill="#2458d8"/>
+  </g>
+</svg>
