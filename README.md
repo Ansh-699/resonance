@@ -5,12 +5,14 @@
 <h1 align="center">Resonance</h1>
 
 <p align="center">
-  Rehearse a script with your browser’s voice or listen to 20 recorded voice samples.
+  Hear your script, rehearse with a teleprompter and record a take in your browser.
 </p>
 
 <p align="center">
-  <a href="https://resonance.ansht.in"><b>Open the app</b></a> &nbsp;·&nbsp;
-  <a href="docs/README.md"><b>Docs</b></a> &nbsp;·&nbsp;
+  <a href="https://resonance.ansht.in/demo"><b>Open studio</b></a> &nbsp;·&nbsp;
+  <a href="https://resonance.ansht.in/samples">Voice samples</a> &nbsp;·&nbsp;
+  <a href="https://resonance.ansht.in/guide">Studio guide</a> &nbsp;·&nbsp;
+  <a href="docs/README.md">Docs</a> &nbsp;·&nbsp;
   <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
   <a href="#setup">Setup</a> &nbsp;·&nbsp;
   <a href="#checks">Checks</a>
@@ -23,49 +25,52 @@
   <img alt="Web Speech API" src="https://img.shields.io/badge/Web_Speech-API-087E8B?style=flat-square">
 </p>
 
+[![Resonance rehearsal studio with the script editor, playback controls and voice takes](docs/studio.png)](https://resonance.ansht.in/demo)
+
 ## Try it
 
-Sign in and choose or create an organization. From the dashboard, select **Narrate a Story → Try now**. Read the opening line about the clockmaker, change the punctuation, then press **Play in browser** to hear how the pacing changes.
+Open the [guest studio](https://resonance.ansht.in/demo) without signing in. Select the last question in the harbour story and choose **Play selection**. Change the speed under **Voice**, then replay the question to hear the difference.
 
-| Try this | What happens |
+| Try this | How |
 | --- | --- |
-| [Read your own script](https://resonance.ansht.in/text-to-speech) | Paste up to 5,000 characters. The browser reads the text in its default voice. Press **Stop** to interrupt it. |
-| [Explore voices](https://resonance.ansht.in/voices) | Search for `Abigail` by name or `calm` by description. Play a sample, pause it, then clear the search to see all 20 recordings. |
-| [Hear Abigail directly](public/system-voices/Abigail.wav) | Open the same WAV file the library plays. Listening to a sample leaves the browser’s reading voice unchanged. |
+| A script of your own | Paste up to 5,000 characters. Choose a browser voice, adjust pitch or add a pronunciation. Choose **Save** to keep the script in **Library** or **Download .txt** for a backup. |
+| A 30-second read | Set **Timing** to 30 seconds. At 1×, aim for 75 words. Open **Teleprompter** and choose **Start scroll**. |
+| Two takes | Choose **Record a take**, allow microphone access and read aloud. Stop recording and try again. Compare takes, trim silence and **Download WAV** before leaving the page. |
+| [20 voice samples](https://resonance.ansht.in/samples) | Filter by region **India** and pin Anaya and Meera. Play each recording for reference. The studio uses voices available through your browser. |
 
-![Resonance voice library with the search field, side navigation and playback controls](docs/voices.png)
+The [studio guide](https://resonance.ansht.in/guide) has searchable instructions and keyboard shortcuts. Sign in and choose an organization for more practice scripts and a separate local library.
 
 ## Architecture
 
-Clerk checks the session and active organization before opening the dashboard. From there the two playback paths use different browser APIs.
+In preview mode, the guest studio and signed-in dashboard share an editor. Clerk protects the dashboard and checks for an active organization.
 
 ```mermaid
 flowchart TD
-    A["Sign in with Clerk"] --> B["Choose an organization"]
-    B --> C["Next.js dashboard"]
-    C --> D["Text to speech"]
-    C --> E["Explore voices"]
-    D --> F["Web Speech API"]
-    F --> G["Read the draft in the default voice"]
-    E --> H["Filter names and descriptions"]
-    H --> I["Fetch a WAV file from Vercel"]
-    I --> J["Play or pause the recording"]
+    Guest["Guest studio"] --> Studio["Rehearsal editor"]
+    Account["Clerk workspace"] --> Studio
+    Studio -->|Play| Speech["Web Speech API"]
+    Studio -->|Save| Local["Browser storage"]
+    Studio -->|Record| Mic["Microphone"]
+    Mic --> Take["Trim and download WAV"]
+    Library["Sample library"] --> Files["20 bundled WAV files"]
+    Files --> Player["Shared audio player"]
     classDef app fill:#102552,stroke:#498BDE,color:#F5F9FF
     classDef sound fill:#DFF7FC,stroke:#087E8B,color:#093B49
-    class C,D,E app
-    class F,I sound
+    class Studio,Library app
+    class Speech,Mic,Player sound
 ```
 
-The [playback sequence](docs/README.md#how-playback-works) follows both paths. Speech support depends on the browser and operating system. The device may use an online speech service. Resonance does not save a recording of your draft.
+Saved scripts and preferences stay in this browser. Microphone takes stay in memory until you leave the page. Some browser voices use an online speech service. The app counts clicks by feature name, excluding scripts and audio. See [storage and privacy](docs/README.md#storage-and-privacy) for opt-outs and the [playback sequence](docs/README.md#how-playback-works) for audio handling.
 
 ### Repository map
 
 | Component | Responsibility |
 | --- | --- |
-| [Route protection](src/proxy.ts) | Handles sign-in and organization selection. |
-| [Dashboard](src/features/dashboard/) | Supplies starter scripts, the character limit and speech controls. |
-| [Voice catalog](src/features/voices/data/voice-scoping.ts) | Filters names and descriptions against the [bundled WAV files](public/system-voices/). |
-| [Audio player](src/hooks/use-audio-playback.ts) | Starts and pauses recordings and releases audio when the card closes. |
+| [Route protection](src/proxy.ts) | Separates public pages from signed-in workspaces. |
+| [Studio](src/features/studio/) | Handles scripts, speech, timing, teleprompter scrolling and WAV editing. |
+| [Dashboard](src/features/dashboard/) | Connects the studio to the active workspace and supplies practice scripts. |
+| [Voice catalog](src/features/voices/data/voice-scoping.ts) | Filters [bundled recordings](public/system-voices/) by text, category, language and region. |
+| [Audio player](src/hooks/use-audio-playback.ts) | Shares playback between search results and pinned recordings. |
 | [Build settings](next.config.ts) | Selects preview mode when no cloud speech key is configured. |
 
 ## Setup
@@ -87,17 +92,22 @@ NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in
 NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
 ```
 
-Run `npm run dev` and open [localhost:3000](http://localhost:3000). Leave `CHATTERBOX_API_KEY` unset to use the same preview mode as the live site. No AI key, database or storage bucket is needed for this mode.
+Leave `CHATTERBOX_API_KEY` unset for preview mode. Run `npm run dev` and open [localhost:3000/demo](http://localhost:3000/demo). Preview mode needs no AI key, database or storage bucket. For microphone access, use `localhost` or HTTPS.
 
 ## Checks
 
 ```sh
+npm run lint
+npx tsc --noEmit
+node scripts/check-usage.mjs
 npx tsx scripts/check-preview.ts
+npx tsx scripts/check-studio.ts
+npx tsx scripts/check-recording.ts
 npm run build
 ```
 
-The [preview check](scripts/check-preview.ts) compares the catalog against the 20 WAV files, exercises search and verifies that cloud upload and tRPC requests return HTTP 503. For a browser check, follow the [playback checklist](docs/README.md#playback-checks), including the empty draft and pause controls.
+These match [GitHub Actions](.github/workflows/checks.yml). The scripts check feature counts and opt-outs, sample metadata and filters, disabled cloud handlers, speech cues, timing and WAV trimming. Follow the [playback checklist](docs/README.md#playback-checks) to verify browser speech and microphone access.
 
 ## Deployment
 
-Vercel builds `main` with Next.js and Node.js 24. The [deployment guide](docs/README.md#deployment) covers the production Clerk domain and environment variables. Voice cloning, uploads, cloud generation, saved history and billing are disabled on the live site. Review [cloud service requirements](docs/README.md#cloud-services) before changing modes.
+The [deployment guide](docs/README.md#deployment) covers Vercel, Node.js 24 and production Clerk settings. Preview mode disables voice cloning, uploads, cloud generation, generation history and billing. Review [cloud service requirements](docs/README.md#cloud-services) before switching modes.
