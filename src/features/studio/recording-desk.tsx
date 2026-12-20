@@ -186,6 +186,7 @@ export function RecordingDesk({ scope, script, target, onPace, prompter, onScrol
   }, [unsaved]);
 
   function update(take: Take) {
+    if (filter === "favorites" && !take.favorite) setSelected(ids => ids.filter(id => id !== take.id));
     setTakes(items => items.map(item => item.id === take.id ? take : item));
   }
 
@@ -225,7 +226,10 @@ export function RecordingDesk({ scope, script, target, onPace, prompter, onScrol
     } finally { setSaving(false); }
   }
 
-  const projects = new Map(takes.map(take => [take.project, take.title]));
+  const projects = new Map<string, string>();
+  for (const take of takes) {
+    if (!projects.has(take.project)) projects.set(take.project, take.title);
+  }
   if (projects.has(script.id)) projects.set(script.id, script.title || "Current script");
   const filtered = filter === "favorites" ? takes.filter(take => take.favorite) :
     filter ? takes.filter(take => take.project === filter) : takes;
@@ -245,6 +249,9 @@ export function RecordingDesk({ scope, script, target, onPace, prompter, onScrol
           setSelected([]);
           setFilter("");
         }} />
+      {prompter && !busy && takes.length > 0 && <p role="status" className="pb-1 text-xs text-[#49636a]">
+        Take {takes[0].number} ready. Exit the teleprompter to edit, keep or download it.
+      </p>}
       {!!storageError && <p role="alert" className="py-2 text-destructive">{storageError}</p>}
       {!prompter && <>
         <p className="pb-2 text-xs leading-relaxed text-[#49636a]">
