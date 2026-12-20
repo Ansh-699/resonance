@@ -28,3 +28,12 @@ jobs:
       - run: npx tsx scripts/check-recording.ts
       - run: npx tsx scripts/check-takes.ts
       - run: npm run build
+      - name: Check guest workflows in Chrome
+        env:
+          CLERK_SECRET_KEY: sk_test_ci_placeholder
+        run: |
+          node node_modules/next/dist/bin/next start -p 3411 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 10 --retry-delay 1 --retry-connrefused --fail --silent --show-error http://localhost:3411/demo -o /dev/null
+          node scripts/check-browser.cjs

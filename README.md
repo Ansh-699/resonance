@@ -118,6 +118,12 @@ npm run build
 
 These match [GitHub Actions](.github/workflows/checks.yml). The scripts check feature counts and opt-outs, sample metadata and filters, disabled cloud handlers, script imports, speech cues, timing, WAV edits and take recovery. Follow the [playback checklist](docs/README.md#playback-checks) to verify browser speech and microphone access.
 
+### Browser checks
+
+After building, run `npm start -- -p 3411` in one terminal and `node scripts/check-browser.cjs` in another. These checks use Chrome. Set `CHROME_BIN` to select another Chromium executable.
+
+To include signed-in flows on localhost, use a **development Clerk instance** and run `BROWSER_AUTH=1 node --env-file=.env.local scripts/check-browser.cjs`. The script creates temporary test accounts and removes them afterward. GitHub Actions runs only the guest checks.
+
 ## Deployment
 
 The [deployment guide](docs/README.md#deployment) covers Vercel, Node.js 24 and production Clerk settings. Preview mode disables voice cloning, uploads, cloud generation, generation history and billing. Review [cloud service requirements](docs/README.md#cloud-services) before switching modes.
