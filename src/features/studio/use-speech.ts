@@ -27,7 +27,7 @@ function allowSpeech() {
 }
 
 export function useSpeech(text: string, selection: Range | null, settings: Preferences) {
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [{ voices, supported }, setEngine] = useState<{ voices: SpeechSynthesisVoice[]; supported?: boolean }>({ voices: [] });
   const voice = voices.find((item) => voiceKey(item) === settings.voice);
   const [cue, setCue] = useState<Cue | null>(null);
   const current = useRef<SpeechSynthesisUtterance | null>(null);
@@ -48,17 +48,19 @@ export function useSpeech(text: string, selection: Range | null, settings: Prefe
 
   useEffect(() => {
     const synth = window.speechSynthesis;
-    if (!synth) return;
-    const refresh = () => setVoices(synth.getVoices?.() ?? []);
+    const refresh = () => setEngine({
+      voices: synth?.getVoices?.() ?? [],
+      supported: !!(synth && window.SpeechSynthesisUtterance),
+    });
     const onAudio = (event: Event) => {
       if ((event as CustomEvent).detail !== "speech") stop();
     };
     window.addEventListener("resonance:audio", onAudio);
     refresh();
-    synth.addEventListener?.("voiceschanged", refresh);
+    synth?.addEventListener?.("voiceschanged", refresh);
     return () => {
       window.removeEventListener("resonance:audio", onAudio);
-      synth.removeEventListener?.("voiceschanged", refresh);
+      synth?.removeEventListener?.("voiceschanged", refresh);
       cancel();
     };
   }, [stop]);
@@ -126,5 +128,5 @@ export function useSpeech(text: string, selection: Range | null, settings: Prefe
     setCue({ ...cue, paused: !cue.paused });
   }
 
-  return { voices, voice, language, cue, toggle, stop, replay: () => play() };
+  return { voices, voice, supported, language, cue, toggle, stop, replay: () => play() };
 }

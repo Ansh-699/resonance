@@ -35,6 +35,7 @@ export function VoiceSettings({ voices, settings, update }: SettingsProps & { vo
           Language
           <NativeSelect value={language} onChange={(event) => update({ language: event.target.value, voice: "" })}>
             <option value="">All languages</option>
+            {language && !languages.includes(language) && <option value={language}>{language} (unavailable)</option>}
             {languages.map((lang) => <option key={lang} value={lang}>{languageNames.of(lang)}</option>)}
           </NativeSelect>
         </label>
@@ -42,6 +43,8 @@ export function VoiceSettings({ voices, settings, update }: SettingsProps & { vo
           Voice
           <NativeSelect value={voice} onChange={(event) => update({ voice: event.target.value })}>
             <option value="">Browser default</option>
+            {voice && !available.some(item => voiceKey(item) === voice) &&
+              <option value={voice} disabled>Saved voice unavailable</option>}
             {available.map((item) => (
               <option key={voiceKey(item)} value={voiceKey(item)}>{item.name} ({item.lang})</option>
             ))}
@@ -55,8 +58,8 @@ export function VoiceSettings({ voices, settings, update }: SettingsProps & { vo
         </label>
       </div>
       <p className="text-xs leading-relaxed text-muted-foreground">
-        {!voices.length && "No voices listed. Try the browser default or install a system voice. "}
-        Some browser voices use an online service. Settings stay on this device.
+        Browser default lets your device choose a voice. Some voices use an online service.
+        The sample library contains recordings and can’t read your script.
       </p>
       <details className="border-t border-[#d9e6e2] pt-3">
         <summary className="cursor-pointer font-medium text-primary">

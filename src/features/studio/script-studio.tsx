@@ -36,7 +36,7 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
   const [dismissed, setDismissed] = useState(false);
   const [panel, setPanel] = useState<"library" | "voice" | "timing" | "prompter" | null>(null);
   const [selection, setSelection] = useState<{ start: number; end: number } | null>(null);
-  const { voices, voice, language, cue, toggle, stop, replay } = useSpeech(text, selection, settings);
+  const { voices, voice, supported, language, cue, toggle, stop, replay } = useSpeech(text, selection, settings);
   const stats = useMemo(() => estimate(text, language, settings.rate, settings.target, settings.pace),
     [text, language, settings.rate, settings.target, settings.pace]);
   const current = useRef<HTMLElement>(null);
@@ -288,12 +288,12 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
 
           <div className="flex flex-wrap items-center gap-1 border-t border-[#d9e6e2] bg-[#f7faf9] p-3 @md:px-5 @md:py-4">
             <Button className="h-10 flex-1 @2xl:flex-none"
-              onClick={toggle} disabled={empty} data-feature="speech" title="Play or pause (Ctrl or ⌘ + Enter)" aria-keyshortcuts="Control+Enter Meta+Enter">
+              onClick={toggle} disabled={empty || supported === false} data-feature="speech" title="Play or pause (Ctrl or ⌘ + Enter)" aria-keyshortcuts="Control+Enter Meta+Enter">
               {cue && !cue.paused ? <><Pause fill="currentColor" />Pause</> :
                 <><Play fill="currentColor" />{cue ? "Resume" : selection ? "Play selection" : "Play in browser"}</>}
             </Button>
             {cue && <Button variant="outline" onClick={stop} title="Stop (Esc)"><Square fill="currentColor" />Stop</Button>}
-            <Button variant="ghost" size="icon" disabled={empty} onClick={replay} title="Replay" aria-label="Replay">
+            <Button variant="ghost" size="icon" disabled={empty || supported === false} onClick={replay} title="Replay" aria-label="Replay">
               <RotateCcw />
             </Button>
             <div className="mt-1 flex w-full flex-wrap items-center justify-between gap-1 [&_svg]:hidden @sm:[&_svg]:inline @2xl:mt-0 @2xl:ml-auto @2xl:w-auto">
@@ -314,6 +314,13 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
               </Button>
             </div>
           </div>
+          {supported !== undefined && (!supported || !voices.length || (settings.voice && !voice)) && (
+            <p role="status" className="border-t px-4 py-2 text-xs leading-relaxed text-muted-foreground @md:px-6">
+              {!supported ? "This browser can’t read aloud. You can still use the teleprompter and record yourself."
+                : !voices.length ? "No voices listed. Try browser playback or install a voice in your device’s speech settings."
+                : "Your saved voice is unavailable. Playback uses the browser default until you choose another voice."}
+            </p>
+          )}
           {(panel === "voice" || panel === "timing") && (
             <div className="border-t border-[#d9e6e2] p-4 text-sm @md:px-6">
               {panel === "voice" ? <VoiceSettings voices={voices} settings={settings} update={update} /> :
