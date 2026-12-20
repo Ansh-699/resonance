@@ -15,6 +15,7 @@ import { RecordingDesk } from "./recording-desk";
 import { clock, estimate } from "./script";
 import { ScriptSources } from "./script-sources";
 import { Timing, VoiceSettings } from "./studio-settings";
+import { StudioTour } from "./studio-tour";
 import { Teleprompter } from "./teleprompter";
 import { useSpeech } from "./use-speech";
 import { type Preferences, type Script, useStudio } from "./use-studio";
@@ -151,6 +152,20 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
   return (
     <div ref={stage} className={cn("@container space-y-5 text-[#172d35] accent-[#006e66]",
       expanded && "fixed inset-0 z-50 h-dvh overflow-auto overscroll-contain bg-[#172d35] p-2")}>
+      {!prompter && (
+        <div className="mb-2 flex items-start justify-between gap-1">
+          <StudioTour show={(target) => {
+            setPanel(target === "recorder" ? null : target);
+            requestAnimationFrame(() => {
+              const selector = target === "library" ? '[aria-label="Script library"] button'
+                : target === "timing" ? 'input[type="number"]' : '[aria-label="Microphone input"]';
+              const control = stage.current?.querySelector<HTMLElement>(selector);
+              control?.focus({ preventScroll: true });
+              control?.scrollIntoView({ block: "center" });
+            });
+          }} />
+        </div>
+      )}
       {prompter ? (
         <Teleprompter text={text} seconds={stats.seconds} pace={stats.pace} exit={closePanel}
           running={running} setRunning={setRunning} session={session} expanded={expanded} toggleSize={toggleSize} />
