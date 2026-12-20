@@ -1,0 +1,115 @@
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { pronounce, readingQueue } from "./script";
+import type { Preferences } from "./use-studio";
+
+type Range = { start: number; end: number };
+type Cue = Range & { index: number; count: number; paused: boolean };
+
+export function voiceLanguage(lang: string) {
+  try {
+    return Intl.getCanonicalLocales(lang.replaceAll("_", "-"))[0] ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function voiceKey(voice: SpeechSynthesisVoice) {
+  return voice.voiceURI || `${voice.lang}:${voice.name}`;
+}
+
+export function useSpeech(text: string, selection: Range | null, settings: Preferences) {
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const voice = voices.find((item) => voiceKey(item) === settings.voice);
+  const [cue, setCue] = useState<Cue | null>(null);
+  const current = useRef<SpeechSynthesisUtterance | null>(null);
+  const language = voiceLanguage(voice?.lang || settings.language);
+
+  function cancel() {
+    if (!current.current) return;
+    current.current = null;
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    if (synth.paused) synth.resume();
+  }
+
+  useEffect(() => {
+    const synth = window.speechSynthesis;
+    if (!synth) return;
+    const refresh = () => setVoices(synth.getVoices?.() ?? []);
+    refresh();
+    synth.addEventListener?.("voiceschanged", refresh);
+    return () => {
+      synth.removeEventListener?.("voiceschanged", refresh);
+      cancel();
+    };
+  }, []);
+
+  function stop() {
+    cancel();
+    setCue(null);
+  }
+
+  function play(index = 0) {
+    const synth = window.speechSynthesis;
+    if (!synth || !window.SpeechSynthesisUtterance) {
+      toast.error("This browser doesn’t support speech playback.");
+      return;
+    }
+    stop();
+    const queue = readingQueue(text, language, selection?.start, selection?.end);
+
+    function speak(i: number) {
+      const range = queue[i];
+      if (!range) {
+        setCue(null);
+        return;
+      }
+      const phrase = text.slice(range.start, range.end);
+      const speech = new SpeechSynthesisUtterance(pronounce(phrase, settings.dictionary));
+      if (language) speech.lang = language;
+      if (voice) speech.voice = voice;
+      speech.rate = settings.rate;
+      speech.pitch = settings.pitch;
+      speech.onend = () => {
+        if (current.current !== speech) return;
+        current.current = null;
+        speak(i + 1);
+      };
+      speech.onerror = ({ error }) => {
+        if (current.current !== speech) return;
+        current.current = null;
+        setCue(null);
+        if (error !== "canceled" && error !== "interrupted") {
+          toast.error("Couldn’t read the script. Try another voice or install a system voice.");
+        }
+      };
+      current.current = speech;
+      setCue({ ...range, index: i, count: queue.length, paused: false });
+      try {
+        synth.speak(speech);
+      } catch {
+        stop();
+        toast.error("Unable to play speech. Try another browser voice.");
+      }
+    }
+
+    speak(index);
+  }
+
+  function toggle() {
+    if (!cue) return play();
+    const synth = window.speechSynthesis;
+    if (cue.paused) {
+      if (!current.current) return play(cue.index);
+      synth.resume();
+    } else {
+      synth.pause?.();
+      // Some mobile engines can only restart the current sentence.
+      if (!synth.paused) cancel();
+    }
+    setCue({ ...cue, paused: !cue.paused });
+  }
+
+  return { voices, voice, language, cue, toggle, stop, replay: () => play() };
+}
