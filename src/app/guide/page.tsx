@@ -1,3 +1,4 @@
+import { ContrastControl } from "@/components/contrast";
 import Image from "next/image";
 import Link from "next/link";
 import { Keyboard } from "lucide-react";
@@ -54,6 +55,7 @@ export default function GuidePage() {
         <div className="grid items-start gap-8 pb-10 lg:grid-cols-[1fr_20rem] lg:gap-12">
           <Tasks previewOnly={previewOnly} />
           <aside className="space-y-8 text-sm leading-relaxed">
+            <ContrastControl />
             <section id="shortcuts" tabIndex={-1} className="scroll-mt-5 rounded-2xl bg-[#172d35] p-4 text-white sm:p-6">
               <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
                 <Keyboard aria-hidden size={20} /> Keyboard shortcuts

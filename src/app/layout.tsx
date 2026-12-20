@@ -1,3 +1,4 @@
+import { DisplayPreference } from "@/components/contrast";
 import { Usage } from "@/components/usage";
 import type { Metadata } from "next";
 import { Inter, Geist_Mono } from "next/font/google";
@@ -33,13 +34,14 @@ export default function RootLayout({
   return (
     <ClerkProvider>
       <TRPCReactProvider>
-        <html lang="en">
+        <html lang="en" suppressHydrationWarning>
           <body
             className={`${inter.variable} ${geistMono.variable} antialiased`}
           >
             <NuqsAdapter>
               {children}
             </NuqsAdapter>
+            <DisplayPreference />
             <Usage />
             <Toaster />
           </body>

@@ -94,6 +94,10 @@ NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
 
 Leave `CHATTERBOX_API_KEY` unset for preview mode. Run `npm run dev` and open [localhost:3000/demo](http://localhost:3000/demo). Preview mode needs no AI key, database or storage bucket. For microphone access, use `localhost` or HTTPS.
 
+## Display preferences
+
+Open the [guide](https://resonance.ansht.in/guide) to enable a high contrast theme. The setting stays in this browser.
+
 ## Checks
 
 ```sh

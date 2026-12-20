@@ -148,3 +148,16 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+html[data-high-contrast] {
+  --foreground: #071c1b;
+  --muted-foreground: #203b36;
+  --primary: #004c43;
+  --border: #63827e;
+  --input: #56726e;
+  --ring: #004c43;
+}
+html[data-high-contrast] main { background-color: #fff; color: #071c1b; }
+html[data-high-contrast] main :is(header, section, input, select, textarea, .border, .border-b, .border-t) { border-color: #63827e; }
+html[data-high-contrast] main textarea { color: #071c1b; font-weight: 500; }
+html[data-high-contrast] main :is(a, button):focus-visible { outline: 3px double currentColor; }
