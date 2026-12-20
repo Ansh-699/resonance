@@ -31,8 +31,8 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
   const [panel, setPanel] = useState<"library" | "voice" | "timing" | "prompter" | null>(null);
   const [selection, setSelection] = useState<{ start: number; end: number } | null>(null);
   const { voices, voice, language, cue, toggle, stop, replay } = useSpeech(text, selection, settings);
-  const stats = useMemo(() => estimate(text, language, settings.rate, settings.target),
-    [text, language, settings.rate, settings.target]);
+  const stats = useMemo(() => estimate(text, language, settings.rate, settings.target, settings.pace),
+    [text, language, settings.rate, settings.target, settings.pace]);
   const current = useRef<HTMLElement>(null);
   const empty = !text.trim();
   const prompter = panel === "prompter";
@@ -218,7 +218,7 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-xs text-[#49636a] tabular-nums @md:px-6">
             <span>{stats.words} {stats.words === 1 ? "word" : "words"}</span>
-            <span className="flex items-center gap-1"><Clock3 className="size-3.5" />{clock(stats.seconds)} est.</span>
+            <span className="flex items-center gap-1"><Clock3 className="size-3.5" />{clock(stats.seconds)} est.{settings.pace && ` at ${settings.pace} wpm`}</span>
             {dirty && !unsafe && <span>Draft saved locally</span>}
             <span role="status" className="ml-auto">
               {cue ? `${cue.paused ? "Paused" : "Reading"} · ${cue.index + 1} of ${cue.count}` :

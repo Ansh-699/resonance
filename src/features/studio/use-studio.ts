@@ -9,6 +9,7 @@ const preferences = z.object({
   rate: z.number().min(0.5).max(2),
   pitch: z.number().min(0.5).max(2),
   target: z.int().min(1).max(3600),
+  pace: z.int().min(40).max(400).optional(),
   dictionary: z.array(z.object({
     spelling: z.string().trim().min(1).max(60),
     spoken: z.string().trim().min(1).max(60),

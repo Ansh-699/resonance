@@ -108,7 +108,13 @@ export function Timing({ settings, update, stats }: SettingsProps & { stats: Ret
           }}
           onBlur={({ target }) => { target.value = String(settings.target); }} />
       </label>
-      <Speed settings={settings} update={update} />
+      {settings.pace ? (
+        <div>
+          <p>Personal pace · {pace} words/min</p>
+          <button className="min-h-9 font-medium text-[#006e66] underline underline-offset-4"
+            onClick={() => update({ pace: undefined })}>Use playback speed</button>
+        </div>
+      ) : <Speed settings={settings} update={update} />}
       <p className="text-sm leading-relaxed @md:col-span-2 @3xl:col-span-1">
         At {pace} words/min, {clock(settings.target)} fits about {budget} words.{" "}
         {cut > 0

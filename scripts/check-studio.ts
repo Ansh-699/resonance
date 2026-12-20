@@ -23,6 +23,7 @@ assert.deepEqual(estimate("hello ".repeat(90), "en", 1, 30), {
 });
 assert.equal(estimate("one two three", "en", 2, 30).cut, 0);
 assert.equal(estimate(" ", "en", 1, 30).seconds, 0);
+assert.equal(estimate("word ".repeat(120), "en", 2, 60, 120).seconds, 60);
 assert.equal(clock(61), "1:01");
 
 const captions = "1\r\n00:00:00,123 --> 00:00:02,000\r\n<i>Hello</i>\r\nthere!\r\n\r\n2\r\n00:00:03,123 --> 00:00:05,000\r\nBye.";

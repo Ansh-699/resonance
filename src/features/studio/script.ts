@@ -32,12 +32,11 @@ export function readingQueue(text: string, language: string, start = 0, end = te
   return queue;
 }
 
-export function estimate(text: string, language: string, rate: number, target: number) {
+export function estimate(text: string, language: string, rate: number, target: number, pace = Math.round(150 * rate)) {
   const words = typeof Intl.Segmenter === "function"
     ? [...new Intl.Segmenter(language || undefined, { granularity: "word" }).segment(text)]
         .filter((word) => word.isWordLike).length
     : text.match(/\S+/g)?.length ?? 0;
-  const pace = Math.round(150 * rate);
   const seconds = Math.ceil(60 * words / pace);
   const budget = Math.floor(target * pace / 60);
   return {
