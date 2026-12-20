@@ -81,7 +81,7 @@ function TakeRow({ take, busy, remove }: { take: Take; busy: boolean; remove: ()
             <Scissors className="hidden @xs:block" />Trim
           </Button>
           <Button asChild variant="outline" size="sm">
-            <a ref={download} download={`take-${take.id}.wav`}><Download className="hidden @xs:block" />Download WAV</a>
+            <a ref={download} data-feature="download" download={`take-${take.id}.wav`}><Download className="hidden @xs:block" />Download WAV</a>
           </Button>
           <Button variant="ghost" size="icon" aria-label={`Delete ${name}`} onClick={remove}>
             <Trash2 />
@@ -190,7 +190,7 @@ export function RecordingDesk() {
             <Button variant="outline" onClick={resetRecording}>Cancel</Button>
           </div>
         ) : (
-          <Button variant="outline" className="h-10 border-[#cadad5]" disabled={busy} onClick={() => {
+          <Button variant="outline" className="h-10 border-[#cadad5]" data-feature="record" disabled={busy} onClick={() => {
             window.dispatchEvent(new CustomEvent("resonance:audio", { detail: "mic" }));
             void startRecording();
           }}>

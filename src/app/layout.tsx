@@ -1,3 +1,4 @@
+import { Usage } from "@/components/usage";
 import type { Metadata } from "next";
 import { Inter, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -39,6 +40,7 @@ export default function RootLayout({
             <NuqsAdapter>
               {children}
             </NuqsAdapter>
+            <Usage />
             <Toaster />
           </body>
         </html>

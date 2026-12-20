@@ -19,7 +19,7 @@ import { useSpeech } from "./use-speech";
 import { type Preferences, type Script, useStudio } from "./use-studio";
 
 const blank = { id: "", text: "", title: "" };
-const page = "relative h-48 w-full overflow-y-auto px-4 py-2 font-serif text-xl leading-relaxed wrap-anywhere whitespace-pre-wrap @md:px-6 @md:text-[22px] @md:leading-relaxed";
+const page = "relative h-64 @md:h-48 w-full overflow-y-auto px-4 py-2 font-serif text-xl leading-relaxed wrap-anywhere whitespace-pre-wrap @md:px-6 @md:text-[22px] @md:leading-relaxed";
 
 export function ScriptStudio({ scope, initialText }: { scope: string; initialText: string }) {
   const { scripts, saveScripts, settings, update: persist } = useStudio(scope);
@@ -186,7 +186,7 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
 
           <div className="flex flex-wrap items-center gap-1 border-t border-[#d9e6e2] bg-[#f7faf9] p-3 @md:px-5 @md:py-4">
             <Button className="h-10 flex-1 bg-[#006e66] text-white hover:bg-[#00534d] @2xl:flex-none"
-              onClick={toggle} disabled={empty} title="Play or pause (Ctrl or ⌘ + Enter)" aria-keyshortcuts="Control+Enter Meta+Enter">
+              onClick={toggle} disabled={empty} data-feature="speech" title="Play or pause (Ctrl or ⌘ + Enter)" aria-keyshortcuts="Control+Enter Meta+Enter">
               {cue && !cue.paused ? <><Pause fill="currentColor" />Pause</> :
                 <><Play fill="currentColor" />{cue ? "Resume" : selection ? "Play selection" : "Play in browser"}</>}
             </Button>
@@ -195,15 +195,15 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
               <RotateCcw />
             </Button>
             <div className="mt-1 flex w-full flex-wrap items-center justify-between gap-1 [&_svg]:hidden @sm:[&_svg]:inline @2xl:mt-0 @2xl:ml-auto @2xl:w-auto">
-              <Button variant="ghost" size="sm" aria-expanded={panel === "voice"} className="aria-expanded:bg-[#def1ec]"
+              <Button variant="ghost" size="sm" aria-expanded={panel === "voice"} data-feature="voice" className="aria-expanded:bg-[#def1ec]"
                 title={voice?.name ?? "Browser voice"} onClick={() => setPanel(panel === "voice" ? null : "voice")}>
                 <AudioLines />Voice<span className="hidden @lg:inline">{settings.rate}×</span>
               </Button>
-              <Button variant="ghost" size="sm" aria-expanded={panel === "timing"} className="aria-expanded:bg-[#def1ec]"
+              <Button variant="ghost" size="sm" aria-expanded={panel === "timing"} data-feature="timing" className="aria-expanded:bg-[#def1ec]"
                 onClick={() => setPanel(panel === "timing" ? null : "timing")}>
                 <Timer />Timing
               </Button>
-              <Button variant="ghost" size="sm" disabled={!stats.words} onClick={() => {
+              <Button variant="ghost" size="sm" data-feature="teleprompter" disabled={!stats.words} onClick={() => {
                 stop();
                 setPanel("prompter");
               }}>
