@@ -30,6 +30,20 @@ async function checkRecording() {
   assert.throws(() => trim(duration, duration), RangeError);
   assert.throws(() => trim(0, duration + 1), RangeError);
   assert.throws(() => trim(NaN, duration), RangeError);
+  const take = await readRecording(original);
+  assert.equal((await take.analyse()).edges, null);
+  const edited = await take.render({ start: 0, end: duration, normalize: true, fadeIn: true, fadeOut: true });
+  const audio = new Int16Array(await edited.arrayBuffer(), 44);
+  assert.deepEqual([...audio.slice(0, 2), ...audio.slice(-2)], [0, 0, 0, 0]);
+  assert.ok(audio[3] > 1000);
+  assert.equal(new Int16Array(await original.arrayBuffer(), 44)[3], 4);
+  const padded = new Int16Array(96000);
+  padded[48000] = -20000;
+  header.writeUInt32LE(padded.byteLength, 40);
+  header.writeUInt32LE(padded.byteLength + 36, 4);
+  const { peaks, edges } = await (await readRecording(new Blob([header, padded]))).analyse();
+  assert.ok(Math.max(...peaks) > 0.6);
+  assert.ok(edges && edges.start === 0.42 && edges.end > 0.58 && edges.end < 0.581);
   await assert.rejects(readRecording(original.slice(0, -1)));
 }
 
