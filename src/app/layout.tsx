@@ -1,3 +1,4 @@
+import { Offline } from "@/components/offline";
 import { DisplayPreference } from "@/components/contrast";
 import { Usage } from "@/components/usage";
 import type { Metadata } from "next";
@@ -42,6 +43,7 @@ export default function RootLayout({
               {children}
             </NuqsAdapter>
             <DisplayPreference />
+            <Offline />
             <Usage />
             <Toaster />
           </body>
