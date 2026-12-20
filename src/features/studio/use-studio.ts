@@ -84,7 +84,7 @@ export function useStudio(scope: string, initialText: string) {
   const conflict = !!local && local.base !== raw;
   const unsafe = conflict || local?.failed;
   const original = scripts.find((item) => item.id === draft.id);
-  const dirty = draft !== initial && (original ? original.text !== draft.text || original.title !== draft.title : !!(draft.title || draft.text));
+  const dirty = draft !== initial && (original ? original.text !== draft.text || original.title !== draft.title : !!(draft.title || (draft.text && draft.text !== initialText)));
   const libraryBytes = useMemo(() => new Blob([libraryRaw ?? ""]).size, [libraryRaw]);
   const bytes = libraryBytes + new Blob([raw ?? ""]).size;
 
@@ -121,6 +121,10 @@ export function useStudio(scope: string, initialText: string) {
   return {
     scripts, saveScripts, settings, update, draft, edit, dirty, conflict, unsafe, bytes,
     guest: scope !== "guest" && guest?.text.trim() && !scripts.some((s) => s.id === guest.id) ? guest : null,
+    keepScript: (id: string) => {
+      // Untouched practice scripts also need a stable project when their first take is kept.
+      if (!local && raw === null && id === initial.id) write(initial);
+    },
     clearScripts, reload: () => setLocal(undefined),
   };
 }

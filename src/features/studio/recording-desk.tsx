@@ -17,6 +17,7 @@ type Props = {
   script: { id: string; title: string; text: string };
   target: number;
   onPace: (wpm: number) => void;
+  keepScript: (id: string) => void;
   prompter: boolean;
   onScroll: (running: boolean) => void;
 };
@@ -39,7 +40,7 @@ function Microphone({ script, target, onScroll, prompter, onBusy, onTake, disabl
         const { id, title, text } = captured.script;
         onTake({
           id: crypto.randomUUID(), created: Date.now(), recording, revision: 0, favorite: false,
-          project: id, title: title.trim() || "Untitled script",
+          project: id, title: title.trim() || text.trim().split("\n")[0].slice(0, 56) || "Untitled script",
           words: estimate(text, "", 1, captured.target).words, target: captured.target,
           clip: { blob, start: 0, end: recording.duration },
         });
@@ -129,7 +130,7 @@ function Microphone({ script, target, onScroll, prompter, onBusy, onTake, disabl
   );
 }
 
-export function RecordingDesk({ scope, script, target, onPace, prompter, onScroll }: Props) {
+export function RecordingDesk({ scope, script, target, onPace, prompter, onScroll, keepScript }: Props) {
   const [takes, setTakes] = useState<Take[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [filter, setFilter] = useState("");
@@ -195,6 +196,7 @@ export function RecordingDesk({ scope, script, target, onPace, prompter, onScrol
     setSaving(true);
     try {
       await changeTakes(scope, "save", take);
+      if (keep) keepScript(take.project);
       update({ ...take, revision: take.revision + 1, dirty: false });
       setStorageError("");
     } catch (reason) {

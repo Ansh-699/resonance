@@ -27,7 +27,7 @@ const page = "relative h-64 @md:h-48 w-full overflow-y-auto px-4 py-2 font-serif
 export function ScriptStudio({ scope, initialText }: { scope: string; initialText: string }) {
   const {
     scripts, saveScripts, settings, update: persist, draft, edit, dirty, conflict, unsafe,
-    bytes, guest, reload, clearScripts,
+    bytes, guest, reload, clearScripts, keepScript,
   } = useStudio(scope, initialText);
   const { id, title, text } = draft;
   const [savedDark, setDark] = useStored("resonance:dark", darkPreference, false);
@@ -329,7 +329,7 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
           )}
         </section>
       )}
-      <RecordingDesk scope={scope} script={draft} target={settings.target}
+      <RecordingDesk keepScript={keepScript} scope={scope} script={draft} target={settings.target}
         prompter={prompter} onScroll={syncScroll} onPace={(pace: number) => {
           persist({ pace });
           toast.success(`Timing and teleprompter now use ${pace} words per minute.`);
