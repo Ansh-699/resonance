@@ -1,68 +1,42 @@
-import { previewOnly } from "@/lib/preview";
-import { useState } from "react";
-import { useQueryState } from "nuqs";
-import { useDebouncedCallback } from "use-debounce";
-import { Search, Sparkles } from "lucide-react";
+import { Search } from "lucide-react";
+import { useQueryStates } from "nuqs";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { NativeSelect } from "@/components/ui/native-select";
+import type { Recording } from "../data/voice-scoping";
+import { voicesSearchParams } from "../lib/params";
 
-import { Button } from "@/components/ui/button";
-import {
-  InputGroup,
-  InputGroupInput,
-  InputGroupAddon,
-} from "@/components/ui/input-group";
-import { voicesSearchParams } from "@/features/voices/lib/params";
-import { VoiceCreateDialog } from "./voice-create-dialog";
+const fields = [
+  ["category", "Category", "All categories"],
+  ["language", "Language", "All languages"],
+  ["region", "Region", "All regions"],
+] as const;
 
-export function VoicesToolbar() {
-  const [query, setQuery] = useQueryState(
-    "query",
-    voicesSearchParams.query
-  );
-  const [localQuery, setLocalQuery] = useState(query);
-
-  const debouncedSetQuery = useDebouncedCallback(
-    (value: string) => setQuery(value),
-    300,
-  );
+export function VoicesToolbar({ voices }: { voices: Recording[] }) {
+  const [filters, setFilters] = useQueryStates(voicesSearchParams);
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h2 className="text-xl lg:text-2xl font-semibold tracking-tight">
-          All Libraries
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {previewOnly
-            ? "Listen to the original recordings. Voice cloning is unavailable."
-            : "Discover your voices, or make your own"}
-        </p>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-3">
-          <InputGroup className="lg:max-w-sm">
-            <InputGroupAddon>
-              <Search className="size-4" />
-            </InputGroupAddon>
-            <InputGroupInput
-              placeholder="Search voices..."
-              value={localQuery}
-              onChange={(e) => {
-                setLocalQuery(e.target.value);
-                debouncedSetQuery(e.target.value);
-              }}
-            />
-          </InputGroup>
-          {!previewOnly && (
-            <VoiceCreateDialog>
-              <Button size="sm" className="ml-auto">
-                <Sparkles />
-                Custom voice
-              </Button>
-            </VoiceCreateDialog>
-          )}
-        </div>
-      </div>
+    <div role="search" className="grid grid-cols-2 items-end gap-3 text-sm font-medium @3xl:grid-cols-[1.5fr_1fr_1fr_1fr]">
+      <label className="grid min-w-0 gap-1.5">
+        Search voices
+        <InputGroup className="h-11 border-[#b7cbc5] bg-white shadow-none">
+          <InputGroupAddon><Search /></InputGroupAddon>
+          <InputGroupInput type="search" className="min-w-0 font-normal" placeholder="Try “calm”"
+            value={filters.query} onChange={(e) => setFilters({ query: e.target.value })} />
+        </InputGroup>
+      </label>
+      {fields.map(([key, label, all]) => {
+        const options = [...new Set(voices.map((voice) => voice.labels[key]).filter(Boolean))].sort();
+        return (
+          <label key={key} className="grid min-w-0 gap-1.5 [&>div]:w-full [&>div]:min-w-0">
+            {label}
+            <NativeSelect className="h-11 truncate border-[#b7cbc5] bg-white font-normal shadow-none"
+              value={filters[key]} onChange={(e) => setFilters({ [key]: e.target.value })}>
+              <option value="">{all}</option>
+              {options.map((value) => <option key={value}>{value}</option>)}
+            </NativeSelect>
+          </label>
+        );
+      })}
     </div>
   );
-};
+}
