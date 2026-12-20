@@ -1,3 +1,6 @@
+import type { inferRouterOutputs } from "@trpc/server";
+import type { AppRouter } from "@/trpc/routers/_app";
+import { VOICE_CATEGORY_LABELS } from "./voice-categories";
 import type { VoiceCategory } from "@/generated/prisma/client";
 
 interface VoiceMetadata {
@@ -112,10 +115,44 @@ export const systemVoiceMetadata: Record<string, VoiceMetadata> = {
 
 export const CANONICAL_SYSTEM_VOICE_NAMES = Object.keys(systemVoiceMetadata);
 
-export function getBundledVoices(query: string) {
-  const search = query.trim().toLowerCase();
-  return CANONICAL_SYSTEM_VOICE_NAMES
-    .filter((name) => name.toLowerCase().includes(search) ||
-      systemVoiceMetadata[name].description.toLowerCase().includes(search))
-    .map((name) => ({ ...systemVoiceMetadata[name], id: name, name, variant: "SYSTEM" as const }));
+export type VoiceItem = inferRouterOutputs<AppRouter>["voices"]["getAll"]["custom"][number];
+
+const languages = new Intl.DisplayNames(["en"], { type: "language" });
+const regions = new Intl.DisplayNames(["en"], { type: "region" });
+
+export function describeVoice(voice: VoiceItem) {
+  let language = voice.language;
+  let region = "";
+  try {
+    const locale = new Intl.Locale(voice.language);
+    language = languages.of(locale.language) ?? locale.language;
+    if (locale.region) region = regions.of(locale.region) ?? locale.region;
+  } catch {
+    // Older custom voices can have free-form language tags.
+  }
+  return { ...voice, labels: { language, region, category: VOICE_CATEGORY_LABELS[voice.category] } };
+}
+
+export type Recording = ReturnType<typeof describeVoice>;
+type Filters = Partial<Recording["labels"]> & { query?: string };
+
+export function filterVoices(voices: Recording[], { query = "", category, language, region }: Filters) {
+  const words = query.trim().toLowerCase().split(/\s+/);
+  return voices.filter((voice) => {
+    const labels = voice.labels;
+    if ((category && labels.category !== category) ||
+        (language && labels.language !== language) ||
+        (region && labels.region !== region)) return false;
+    const text = [voice.name, voice.description, voice.language, ...Object.values(labels)]
+      .join(" ").toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+}
+
+const bundledVoices = CANONICAL_SYSTEM_VOICE_NAMES.map((name) =>
+  describeVoice({ ...systemVoiceMetadata[name], id: name, name, variant: "SYSTEM" })
+);
+
+export function getBundledVoices(query = "") {
+  return filterVoices(bundledVoices, { query });
 }
