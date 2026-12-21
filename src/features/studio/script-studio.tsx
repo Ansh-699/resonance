@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { TEXT_MAX_LENGTH } from "@/features/text-to-speech/data/constants";
 import { cn } from "@/lib/utils";
 import { RecordingDesk } from "./recording-desk";
-import { clock, estimate } from "./script";
+import { clock, downloadText, estimate } from "./script";
 import { ScriptSources } from "./script-sources";
 import { Timing, VoiceSettings } from "./studio-settings";
 import { StudioTour } from "./studio-tour";
@@ -125,14 +125,6 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
     }
   }
 
-  function download() {
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
-    link.download = `${title.trim() || "script"}.txt`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  }
-
   const shortcut = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || event.repeat || event.isComposing) return;
     if (event.key === "Escape") {
@@ -211,7 +203,7 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
               title="Save script (Ctrl or ⌘ + S)" aria-keyshortcuts="Control+S Meta+S">
               <Save />{conflict ? "Save a copy" : "Save"}
             </Button>
-            <Button size="icon-sm" variant="ghost" disabled={empty} onClick={download}
+            <Button size="icon-sm" variant="ghost" disabled={empty} onClick={() => downloadText(title.trim() || "script", text)}
               title="Download .txt" aria-label="Download .txt"><Download /></Button>
           </div>
 

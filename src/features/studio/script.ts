@@ -1,5 +1,13 @@
 export type Pronunciation = { spelling: string; spoken: string };
 
+export function downloadText(name: string, text: string) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+  link.download = name + ".txt";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
 export function pronounce(text: string, entries: Pronunciation[]) {
   if (!entries.length) return text;
   const words = new Map(entries.map(({ spelling, spoken }) => [spelling.toLowerCase(), spoken]));

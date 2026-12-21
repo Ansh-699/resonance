@@ -30,6 +30,8 @@ Open **Notes** on the take. Select a timestamp to jump to that moment, then pres
 
 Timestamps follow the current edit. A note marked **Outside trim** stays with its original audio. Choose **Trim → Restore original** to jump to it again.
 
+To continue in Audacity, choose **Download WAV** and **Notes → Download labels** for the same edit. Open the WAV in Audacity and choose **File → Import → Labels**. The UTF-8 text file contains point labels for notes inside the clip, timed from its start. Restore the original before exporting both files to include all notes.
+
 ### Bring your own script
 
 - **Import a file.** In **Library**, choose **Import TXT or SRT**. Use UTF-8 text up to 512 KB. The [importer](../src/features/studio/import-script.ts) extracts caption text and discards SRT timestamps. Check the title and choose **Add to library** or confirm the numbered sections. Each section fits the 5,000-character editor.
@@ -108,7 +110,7 @@ The [sample library](https://resonance.ansht.in/samples) matches every search te
 | Sample searches | Search terms and filters appear in the URL. Shared links and browser history can include them. Pins stay in browser storage for the guest or signed-in workspace. |
 | Feature counts | The [browser](../src/components/usage.tsx) sends a fixed feature name to [`/api/usage`](../src/app/api/usage/route.ts) on the first click per feature per page load. The request omits credentials, referrer and body. The handler logs the feature name. |
 
-Anyone using the same browser profile can open guest scripts, kept guest recordings and their notes. Clearing site data or running out of storage can cost you local work. **Download .txt** saves the script. **Download WAV** saves the current audio edit. Copy any notes you need separately. To back up the unedited audio, download it before trimming.
+Anyone using the same browser profile can open guest scripts, kept guest recordings and their notes. Clearing site data or running out of storage can cost you local work. **Download .txt** saves the script. **Download WAV** saves the current audio edit. **Download labels** saves that clip’s notes separately.
 
 Enable **Do Not Track** or **Global Privacy Control** to opt out of feature counts. These counts cover clicks on speech, voice, timing, teleprompter, recording and WAV download controls. They exclude script text and audio.
 

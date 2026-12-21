@@ -40,6 +40,14 @@ export function noteOffset(at: number, clip: Clip) {
   return at < clip.start || at > clip.end ? null : at - clip.start;
 }
 
+export function audacityLabels({ notes, clip }: Take) {
+  return notes.map(({ at, text }) => {
+    const seconds = noteOffset(at, clip)?.toFixed(6);
+    // Audacity point labels use equal start and end times in seconds.
+    return seconds ? `${seconds}\t${seconds}\t${text.replace(/[\r\n\t]+/g, " ")}\n` : "";
+  }).join("");
+}
+
 export async function restoreTake(raw: unknown): Promise<Take> {
   const { original, ...data } = savedTake.parse(raw);
   const recording = await readRecording(original);

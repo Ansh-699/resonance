@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { MAX_NOTE_LENGTH, MAX_TAKE_NOTES, noteOffset, restoreTake } from "../src/features/studio/take-store";
+import { audacityLabels, MAX_NOTE_LENGTH, MAX_TAKE_NOTES, noteOffset, restoreTake } from "../src/features/studio/take-store";
 
 async function checkTakes() {
   const header = Buffer.alloc(44);
@@ -26,6 +26,10 @@ async function checkTakes() {
   assert.deepEqual(edited.notes.map(note => noteOffset(note.at, edited.clip)), [null, 0.4, null]);
   assert.deepEqual(edited.notes.map(note => noteOffset(note.at, take.clip)), [0, 0.5, 0.9]);
   assert.deepEqual(edited.notes, notes);
+  assert.equal(audacityLabels(edited), "0.400000\t0.400000\tSlow down\n");
+  assert.equal(audacityLabels({ ...edited, notes: [{ at: 0.1, text: "Héllo\tthere\r\n✓" }] }),
+    "0.000000\t0.000000\tHéllo there ✓\n");
+  assert.equal(audacityLabels(take), "");
   for (const at of [-1, NaN, Infinity, 1.1]) {
     await assert.rejects(restoreTake({ ...row, notes: [{ at, text: "Invalid" }] }));
   }

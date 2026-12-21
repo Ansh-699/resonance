@@ -4,8 +4,8 @@ import { Download, Flag, Pause, Pencil, Play, Scissors, Star, Trash2 } from "luc
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { clock } from "./script";
-import { MAX_NOTE_LENGTH, MAX_TAKE_NOTES, noteOffset, type Take } from "./take-store";
+import { clock, downloadText } from "./script";
+import { audacityLabels, MAX_NOTE_LENGTH, MAX_TAKE_NOTES, noteOffset, type Take } from "./take-store";
 
 const ClipEditor = dynamic(() => import("./clip-editor").then(module => module.ClipEditor), {
   loading: () => <p role="status">Opening waveform…</p>,
@@ -168,6 +168,14 @@ export function TakeRow({ take, busy, remove, save, compare, selected, full, onP
             </li>;
           })}
         </ul>}
+        {notes.length > 0 && <div className="flex flex-wrap items-center justify-between gap-x-2 border-t pt-1">
+          <span className="text-xs text-[#49636a]">Audacity labels for this clip</span>
+          <Button size="sm" variant="link" className="px-1"
+            disabled={busy || !notes.some(note => noteOffset(note.at, clip) !== null)}
+            onClick={() => downloadText(`take-${take.number}-labels`, audacityLabels(take))}>
+            <Download />Download labels
+          </Button>
+        </div>}
       </div>}
       <div className="flex flex-wrap items-center gap-1">
         {take.revision && !take.dirty ?

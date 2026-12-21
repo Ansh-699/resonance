@@ -53,6 +53,7 @@ const rehearsalTasks = [
     "Choose a timestamp to jump back. Use the pencil to rename a mark, then choose Save note. To add a new note, pause at a line, type a reminder and choose Add note.",
     "If a note says Outside trim, choose Trim, then Restore original to reach that moment again.",
     "Choose Keep on device to save your notes with the take in this browser. WAV downloads contain audio only.",
+    "Choose Download labels to export notes inside this clip. In Audacity, open the matching WAV and choose File → Import → Labels.",
   ],
   [
     "Record and compare takes",

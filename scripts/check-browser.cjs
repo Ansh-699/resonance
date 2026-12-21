@@ -78,6 +78,12 @@ async function guest(page, expect) {
   await button(page, "Notes for Take 1").click();
   await expect(page.getByText("Slow down", { exact: true })).toBeVisible();
   await expect(button(page, "Jump to note 1")).toBeDisabled();
+  const downloaded = page.waitForEvent("download");
+  await button(page, "Download labels").click();
+  const labels = await downloaded;
+  expect(labels.suggestedFilename()).toBe("take-1-labels.txt");
+  const { readFile } = await import("node:fs/promises");
+  expect(await readFile(await labels.path(), "utf8")).toMatch(/^(\d+\.\d{6})\t\1\tSlow down\n$/);
   await button(page, "Jump to note 2").click();
   await expect.poll(async () => Number(await page.getByLabel("Seek Take 1").inputValue())).toBeGreaterThan(0.5);
   await button(page, "Trim").click();
