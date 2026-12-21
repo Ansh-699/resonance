@@ -176,7 +176,7 @@ export function ScriptStudio({ scope, initialText }: { scope: string; initialTex
         </div>
       )}
       {prompter ? (
-        <Teleprompter text={text} seconds={stats.seconds} pace={stats.pace} exit={closePanel}
+        <Teleprompter text={text} stats={stats} target={settings.target} exit={closePanel}
           running={running} setRunning={setRunning} session={session} expanded={expanded} toggleSize={toggleSize} />
       ) : (
         <section aria-label="Script editor" className="overflow-hidden rounded-2xl border border-[#cadad5] bg-white shadow-[0_5px_18px_#172d3508]">
