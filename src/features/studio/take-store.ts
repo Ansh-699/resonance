@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { readRecording, type ClipSettings } from "./recording-wav";
 
+export const MAX_TAKE_NOTES = 100;
+export const MAX_NOTE_LENGTH = 160;
+
 const savedTake = z.object({
   id: z.string().min(1),
   number: z.int().positive(),
@@ -10,6 +13,10 @@ const savedTake = z.object({
   target: z.number().positive(),
   created: z.number().positive(),
   favorite: z.boolean(),
+  notes: z.array(z.object({
+    at: z.number().nonnegative(),
+    text: z.string().trim().min(1).max(MAX_NOTE_LENGTH),
+  })).max(MAX_TAKE_NOTES).default([]),
   original: z.instanceof(Blob),
   clip: z.object({
     blob: z.instanceof(Blob),
@@ -28,9 +35,15 @@ export type Take = Omit<z.infer<typeof savedTake>, "original"> & {
   dirty?: boolean;
 };
 
+// Notes stay on the original timeline so undoing a trim brings every cue back.
+export function noteOffset(at: number, clip: Clip) {
+  return at < clip.start || at > clip.end ? null : at - clip.start;
+}
+
 export async function restoreTake(raw: unknown): Promise<Take> {
   const { original, ...data } = savedTake.parse(raw);
   const recording = await readRecording(original);
+  if (data.notes.some(note => note.at > recording.duration)) throw new Error("Invalid note time");
   const { blob, start, end } = data.clip;
   const rendered = await readRecording(blob);
   if (start >= end || end > recording.duration + 0.001 || Math.abs(rendered.duration - (end - start)) > 0.002) {

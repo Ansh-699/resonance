@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Mic, Square } from "lucide-react";
+import { Flag, Mic, Square } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -10,7 +10,7 @@ import { formatFileSize } from "@/lib/utils";
 import { readRecording } from "./recording-wav";
 import { estimate } from "./script";
 import { TakeRow, time } from "./take-row";
-import { changeTakes, loadTakes, type Take } from "./take-store";
+import { changeTakes, loadTakes, MAX_TAKE_NOTES, type Take } from "./take-store";
 
 type Props = {
   scope: string;
@@ -31,7 +31,8 @@ function Microphone({ script, target, onScroll, prompter, onBusy, onTake, disabl
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [deviceId, setDeviceId] = useState("");
   const [delay, setDelay] = useState(false);
-  const source = useRef({ script, target });
+  const [markCount, setMarkCount] = useState(0);
+  const source = useRef({ script, target, marks: [] as number[] });
   const { status, isRecording, elapsedTime, containerRef, startCapture, stopRecording, resetRecording, error, countdown, level }
     = useAudioRecorder(async (blob) => {
       const captured = source.current;
@@ -42,6 +43,9 @@ function Microphone({ script, target, onScroll, prompter, onBusy, onTake, disabl
           id: crypto.randomUUID(), created: Date.now(), recording, revision: 0, favorite: false,
           project: id, title: title.trim() || text.trim().split("\n")[0].slice(0, 56) || "Untitled script",
           words: estimate(text, "", 1, captured.target).words, target: captured.target,
+          notes: captured.marks.map((at, index) => ({
+            at: Math.min(at, recording.duration), text: `Mark ${index + 1}`,
+          })),
           clip: { blob, start: 0, end: recording.duration },
         });
       } catch {
@@ -73,7 +77,8 @@ function Microphone({ script, target, onScroll, prompter, onBusy, onTake, disabl
 
   function start(check: boolean) {
     window.dispatchEvent(new CustomEvent("resonance:audio", { detail: "mic" }));
-    source.current = { script, target };
+    setMarkCount(0);
+    source.current = { script, target, marks: [] };
     if (prompter) onScroll(false);
     void startCapture({ deviceId, check, countdown: prompter || delay, onRecording: prompter ? onScroll : undefined });
   }
@@ -83,8 +88,12 @@ function Microphone({ script, target, onScroll, prompter, onBusy, onTake, disabl
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-base font-semibold"><Mic className="size-4" />Voice takes</h2>
         {isRecording ? (
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium text-[#a22536] tabular-nums">Recording {time(elapsedTime)}</span>
+            <Button variant="outline" className="h-10" aria-label="Mark moment" disabled={markCount >= MAX_TAKE_NOTES}
+              onClick={() => setMarkCount(source.current.marks.push(elapsedTime))}>
+              <Flag />Mark <span aria-live="polite">{markCount || ""}</span>
+            </Button>
             <Button className="h-10 bg-[#a22536] text-white hover:bg-[#831d2b]" onClick={() => stopRecording()}>
               <Square fill="currentColor" />Stop recording
             </Button>

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { restoreTake } from "../src/features/studio/take-store";
+import { MAX_NOTE_LENGTH, MAX_TAKE_NOTES, noteOffset, restoreTake } from "../src/features/studio/take-store";
 
 async function checkTakes() {
   const header = Buffer.alloc(44);
@@ -17,10 +17,22 @@ async function checkTakes() {
     created: Date.now(), original, clip: { blob: original, start: 0, end: 1 }, revision: 1,
   };
   const take = await restoreTake(structuredClone(row));
+  assert.deepEqual(take.notes, []);
   assert.equal(take.favorite, true);
   assert.equal(take.recording.duration, 1);
   const clip = { start: 0.1, end: 0.8, fadeIn: true, blob: take.recording.trim(0.1, 0.8) };
-  const edited = await restoreTake(structuredClone({ ...row, clip }));
+  const notes = [{ at: 0, text: "Breathe" }, { at: 0.5, text: "Slow down" }, { at: 0.9, text: "Close" }];
+  const edited = await restoreTake(structuredClone({ ...row, clip, notes }));
+  assert.deepEqual(edited.notes.map(note => noteOffset(note.at, edited.clip)), [null, 0.4, null]);
+  assert.deepEqual(edited.notes.map(note => noteOffset(note.at, take.clip)), [0, 0.5, 0.9]);
+  assert.deepEqual(edited.notes, notes);
+  for (const at of [-1, NaN, Infinity, 1.1]) {
+    await assert.rejects(restoreTake({ ...row, notes: [{ at, text: "Invalid" }] }));
+  }
+  for (const text of [" ", "a".repeat(MAX_NOTE_LENGTH + 1)]) {
+    await assert.rejects(restoreTake({ ...row, notes: [{ at: 0, text }] }));
+  }
+  await assert.rejects(restoreTake({ ...row, notes: Array(MAX_TAKE_NOTES + 1).fill(notes[0]) }));
   assert.equal(edited.clip.fadeIn, true);
   assert.equal(edited.clip.blob.size, 11244);
   assert.equal(edited.recording.blob.size, original.size);
