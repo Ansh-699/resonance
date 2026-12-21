@@ -86,16 +86,19 @@ function Microphone({ script, target, onScroll, prompter, onBusy, onTake, disabl
   return (
     <div className="sticky top-0 z-10 -mx-1 rounded-lg bg-white px-1 py-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-base font-semibold"><Mic className="size-4" />Voice takes</h2>
+        <h2 className="flex items-center gap-2 text-base font-semibold data-[recording=true]:@max-md:sr-only"
+          data-recording={isRecording}><Mic className="size-4" />Voice takes</h2>
         {isRecording ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium text-[#a22536] tabular-nums">Recording {time(elapsedTime)}</span>
+          <div className="flex flex-wrap items-center gap-2 @max-md:w-full">
+            <span className="mr-auto font-medium text-[#a22536] tabular-nums">
+              <span className="inline-block size-2 rounded-full bg-[#b3273b] @md:hidden" aria-hidden /> <span className="@max-md:sr-only">Recording </span>{time(elapsedTime)}
+            </span>
             <Button variant="outline" className="h-10" aria-label="Mark moment" disabled={markCount >= MAX_TAKE_NOTES}
               onClick={() => setMarkCount(source.current.marks.push(elapsedTime))}>
               <Flag />Mark <span aria-live="polite">{markCount || ""}</span>
             </Button>
-            <Button className="h-10 bg-[#a22536] text-white hover:bg-[#831d2b]" onClick={() => stopRecording()}>
-              <Square fill="currentColor" />Stop recording
+            <Button className="h-10 bg-[#a22536] text-white hover:bg-[#831d2b]" aria-label="Stop recording" onClick={() => stopRecording()}>
+              <Square fill="currentColor" /><span>Stop<span className="@max-md:hidden"> recording</span></span>
             </Button>
           </div>
         ) : status === "finishing" ? <p role="status">Finishing…</p> : busy ? (

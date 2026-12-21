@@ -127,7 +127,7 @@ export function Teleprompter({ text, stats, target, running, setRunning, session
             );
           })}
         </div>
-        <label className="flex flex-1 items-center gap-2 px-1">
+        <label className="flex flex-1 items-center gap-2 px-1 @2xl:max-w-80">
           Speed
           <input type="range" aria-label="Scroll speed" min="0.5" max="2" step="0.1" value={speed}
             aria-valuetext={`${speed}×`} className="h-9 w-16 flex-1 accent-[#a6ece0]"
