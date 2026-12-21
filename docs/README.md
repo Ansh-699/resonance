@@ -8,13 +8,27 @@ Open the [guest studio](https://resonance.ansht.in/demo). **Studio tour** walks 
 
 1. **Choose a script.** Try the sample, paste your own text or open **Library → Start from a template** for a podcast, YouTube video, presentation or interview. The editor recovers your latest draft on this device. **Save** adds it to the library.
 2. **Listen to one line.** Select a sentence and choose **Play selection**. Clear the selection to hear the whole script. In **Voice → Pronunciation dictionary**, enter `SQL` under **Written as** and `sequel` under **Read as**. Choose **Add pronunciation** and play a sentence containing SQL. The written text stays intact.
-3. **Set a target.** In **Timing**, enter 30 seconds. The default estimate assumes 150 words per minute at 1×, giving you about 75 words. The teleprompter scrolls for the estimated reading time. Your actual pauses affect the take.
+3. **Set a target.** In **Timing**, enter 30 seconds. The default estimate assumes 150 words per minute at 1×, giving you about 75 words.
 4. **Check your microphone.** Choose the input in **Voice takes** and select **Check mic**. Allow microphone access. Speak at your usual volume, watch the meter and adjust your distance if the signal is too low or clips. Choose **End check**.
-5. **Record.** Open **Teleprompter**, adjust the type size and choose **Full screen** if useful. **Record a take** starts a three-second countdown, then begins recording and scrolling together. Touch or use the wheel to pause scrolling. Choose **Stop recording**, then **Exit** to edit.
+5. **Record.** Open **Teleprompter → Fit target**. Choose **Record a take** to start recording and scrolling together after three seconds. Tap **Mark** to flag a moment without interrupting the read. Choose **Stop recording**, then **Exit** to review the take.
 6. **Compare.** Choose **Record another take**. Select **Compare** on two takes, play them in turn and star your favorite. Each shows the difference from its original target. For a complete read, choose **Use my pace** when available. Resonance estimates words per minute from script length and clip duration. **Timing → Use playback speed** resets this preference.
 7. **Edit and keep.** Open **Trim**. Drag the handles, enter times from the original WAV or choose **Trim silence** to remove quiet edges. Try **Normalize**, **Fade in** or **Fade out**. Preview with **Loop selection**, then **Apply trim**. Choose **Keep on device** to reopen the editable take here or **Download WAV** to keep a separate file. Reopen **Trim → Restore original** to undo edits.
 
 Use **Ctrl + Enter** to play, pause or resume speech and **Ctrl + S** to save. On Mac, use **⌘** in place of Ctrl. **Space** toggles scrolling when the teleprompter script has focus. **Esc** stops speech and closes the open panel. Finish microphone takes with **Stop recording**.
+
+### Set the teleprompter pace
+
+**Estimated pace** uses your reading estimate. **Fit target** uses the duration you set in **Timing**. For a 90-word script, the default pace takes 36 seconds. Fitting it into 30 seconds calls for 180 words per minute.
+
+Adjust **Speed** from 0.5× to 2× without losing your place. The readout shows the pace and duration for the full script. Choosing either timing option resets speed to 1×. Touch the script or use the wheel to pause scrolling. The microphone keeps recording.
+
+Use **Full screen** for a larger view. **Mirror script** flips only the words for camera glass. While scrolling, the studio asks supported browsers to keep the screen awake. Battery settings can override this request.
+
+### Review a marked line
+
+Open **Notes** on the take. Select a timestamp to jump to that moment, then press play. Use the pencil to rename **Mark 1** and choose **Save note**. To flag another line, pause where you want the note, type a reminder and choose **Add note**. Each take holds up to 100 notes of 160 characters each.
+
+Timestamps follow the current edit. A note marked **Outside trim** stays with its original audio. Choose **Trim → Restore original** to jump to it again.
 
 ### Bring your own script
 
@@ -69,7 +83,7 @@ sequenceDiagram
         UI-->>Listener: Compare, trim or download
         opt Keep on device
             Listener->>UI: Keep this take
-            UI->>Browser: Store original and current edit in IndexedDB
+            UI->>Browser: Store original, current edit and notes in IndexedDB
         end
     else Compare samples
         Listener->>UI: Play Abigail
@@ -90,11 +104,11 @@ The [sample library](https://resonance.ansht.in/samples) matches every search te
 | --- | --- |
 | Draft, scripts and voice preferences | [Local storage](../src/features/studio/use-studio.ts) separates guest data from each account and organization. **Library → Clear scripts** removes the current draft and saved scripts in that workspace. Recordings stay separate. |
 | Spoken text | The browser's Web Speech API receives the chosen passage. Some browser or operating system voices send text to an online speech service. |
-| Microphone takes | Takes stay in memory until you leave. **Keep on device** saves the original WAV, edits and favorite status to [IndexedDB](../src/features/studio/take-store.ts). Future edits to kept takes save automatically. **Clear kept takes** removes all kept recordings in the current workspace. |
+| Microphone takes and notes | Takes stay in memory until you leave. **Keep on device** saves the original WAV, edits, notes and favorite status to [IndexedDB](../src/features/studio/take-store.ts). Future edits to kept takes save automatically. **Clear kept takes** removes all kept recordings and their notes in the current workspace. |
 | Sample searches | Search terms and filters appear in the URL. Shared links and browser history can include them. Pins stay in browser storage for the guest or signed-in workspace. |
 | Feature counts | The [browser](../src/components/usage.tsx) sends a fixed feature name to [`/api/usage`](../src/app/api/usage/route.ts) on the first click per feature per page load. The request omits credentials, referrer and body. The handler logs the feature name. |
 
-Anyone using the same browser profile can open guest scripts and kept guest recordings. Clearing site data or running out of storage can cost you local work. Keep separate backups with **Download .txt** and **Download WAV**. A WAV download contains the current edit. To back up the unedited audio, download it before trimming.
+Anyone using the same browser profile can open guest scripts, kept guest recordings and their notes. Clearing site data or running out of storage can cost you local work. **Download .txt** saves the script. **Download WAV** saves the current audio edit. Copy any notes you need separately. To back up the unedited audio, download it before trimming.
 
 Enable **Do Not Track** or **Global Privacy Control** to opt out of feature counts. These counts cover clicks on speech, voice, timing, teleprompter, recording and WAV download controls. They exclude script text and audio.
 
@@ -106,8 +120,9 @@ Enable **Do Not Track** or **Global Privacy Control** to opt out of feature coun
 | Clear the script, then paste two sentences and select the second | Play and Save are disabled for blank text. **Play selection** reads and highlights only the second sentence. |
 | Edit a guest script, reload, then save and open **Library** | The draft returns before saving. **Save a copy** creates a separate entry. |
 | Import a UTF-8 TXT longer than 5,000 characters, then import an SRT file | The TXT appears as numbered sections and captions have no timestamps. |
-| Set a 30-second target at 1× with no personal pace, then start the teleprompter | Timing shows a 75-word budget. Scrolling pauses on touch or wheel input. |
+| Set a 30-second target for 90 words at the default pace. In **Teleprompter**, choose **Fit target**, then set **Speed** to 1.5× | The duration changes from 0:36 to 0:30 to 0:20. **Mirror script** flips only the script. |
 | Check the mic, open the teleprompter and record | Scrolling and capture start after the countdown. Stopping capture pauses scrolling. |
+| Mark a moment, trim it out, keep the take and reload | The note shows **Outside trim**. Restoring the original makes the timestamp usable again. |
 | Compare two takes, trim one, keep it and download it. Reload and restore the original | Only the kept take returns. The download plays the trimmed interval. The restored take has its full duration. |
 | In `/samples`, filter by **Customer Service**, **English** and **India** | Anaya and Meera appear. Pin both, clear filters, reload and play each in turn. The list returns to 20 and only one clip plays at once. |
 | Open `/text-to-speech` signed out | Clerk requests sign-in. After choosing an organization, the workspace library excludes the guest script. |

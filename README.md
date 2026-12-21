@@ -34,7 +34,8 @@ Open the [guest studio](https://resonance.ansht.in/demo) without signing in. Sel
 | Try this | How |
 | --- | --- |
 | Bring a script | In **Library**, choose a template or import a UTF-8 TXT or SRT file up to 512 KB. Long scripts split into numbered sections of up to 5,000 characters each. |
-| Rehearse a 30-second read | Set **Timing** to 30 seconds. The default pace gives you 75 words. Choose **Check mic**, speak and select **End check**. Open **Teleprompter** and select **Record a take**. Scrolling and recording start together after three seconds. |
+| Rehearse a 30-second read | Set **Timing** to 30 seconds. Open **Teleprompter → Fit target** to scroll through the script in 30 seconds. For camera glass, turn on **Mirror script**. Choose **Record a take** to start scrolling and recording after a three-second countdown. |
+| Flag a line to redo | Tap **Mark** as you record. After stopping, open **Notes** on the take and select a timestamp to jump back. Add a reminder such as “Pause before the question.” |
 | Find your pace | Record a second take. Choose **Compare** on both, listen in turn and star your favorite. After reading the full script, choose **Use my pace** to adjust future time estimates and scrolling. |
 | Edit and keep a take | Under **Trim**, drag the waveform handles, try a fade and choose **Loop selection**. Apply the edit, then **Keep on device** to reopen it later or **Download WAV** for a backup. |
 | [Explore 20 voice samples](https://resonance.ansht.in/samples) | Filter by region **India** and pin Anaya and Meera. The samples are recordings for reference. The studio reads your script using voices available through your browser. |
@@ -71,7 +72,7 @@ flowchart TD
     class Speech,Mic,Player sound
 ```
 
-The editor recovers your latest draft automatically. **Save** adds it to the local library. Recordings disappear when you leave unless you keep or download them. Anyone using your browser profile can reopen guest drafts and kept guest recordings.
+The editor recovers your latest draft automatically. **Save** adds it to the local library. Choose **Keep on device** to save a take and its notes before leaving. WAV downloads contain audio only. Anyone using your browser profile can reopen guest drafts, kept guest recordings and their notes.
 
 Some browser voices use an online speech service. The app counts clicks by feature name, excluding scripts and audio. See [storage and privacy](docs/README.md#storage-and-privacy) for opt-outs and the [playback sequence](docs/README.md#how-playback-works) for audio handling.
 

@@ -41,9 +41,18 @@ const rehearsalTasks = [
   ],
   [
     "Read with the teleprompter",
-    "Open Teleprompter. Adjust the text size or choose Full screen. Select Start scroll to rehearse without recording.",
+    "Open Teleprompter. Choose Estimated pace for your usual reading time or Fit target to match the duration you set in Timing.",
+    "Adjust the text size or choose Full screen. For camera glass, turn on Mirror script. Only the words flip.",
+    "Choose Start scroll to rehearse. Adjust Speed from 0.5× to 2× without losing your place. Choosing either timing option resets speed to 1×.",
     "Choose Record a take to start recording and scrolling together after a three-second countdown.",
     "Touch the script or use the mouse wheel to pause scrolling. The microphone stays on. Choose Stop recording, then Exit to edit your take.",
+  ],
+  [
+    "Mark a moment and add notes to a take",
+    "Tap Mark while recording to flag a line. After stopping, exit the teleprompter if it’s open and choose Notes on the take.",
+    "Choose a timestamp to jump back. Use the pencil to rename a mark, then choose Save note. To add a new note, pause at a line, type a reminder and choose Add note.",
+    "If a note says Outside trim, choose Trim, then Restore original to reach that moment again.",
+    "Choose Keep on device to save your notes with the take in this browser. WAV downloads contain audio only.",
   ],
   [
     "Record and compare takes",
@@ -65,7 +74,7 @@ const rehearsalTasks = [
   ],
   [
     "Manage storage and remove recordings",
-    "Guest scripts and kept guest recordings are accessible to anyone using this browser profile. Download backups before clearing site data.",
+    "Anyone using this browser profile can open guest scripts, kept guest recordings and their notes. Download backups and copy notes before clearing site data.",
     "Open Library to see script storage. Clear scripts removes the current draft and saved scripts from this workspace.",
     "Under Voice takes, delete a single take or choose Clear kept takes to remove all saved recordings for this workspace, including originals.",
   ],
